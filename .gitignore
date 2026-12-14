@@ -1,0 +1,40 @@
+﻿# Secrets and local environment
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node and frontend builds
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+
+# Large source and processed data
+data/raw/*
+data/processed/*
+**/EV_Insight_combined_datasets.csv
+*.tar.gz
+*.zip
+*.parquet
+
+# Generated model artifacts and reports
+backend/model/*
+ml/model/*
+ml/reports/*
+
+# Local tools
+.DS_Store
+Thumbs.db
+.vscode/*.local.json
