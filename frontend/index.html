@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="carbon" data-accent="blue">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050608" />
+    <script>
+      // Sets the theme before the first paint. Keep in step with src/lib/theme.ts.
+      (function () {
+        var mode = 'carbon';
+        var accent = 'blue';
+        try {
+          var saved = JSON.parse(localStorage.getItem('ev-insight.theme'));
+          if (['system', 'light', 'dark', 'carbon'].indexOf(saved.mode) > -1) mode = saved.mode;
+          var accents = ['blue', 'cyan', 'violet', 'yellow', 'red', 'orange'];
+          if (accents.indexOf(saved.accent) > -1) accent = saved.accent;
+        } catch (error) {
+          // Nothing saved, or storage is blocked: keep the defaults.
+        }
+        // Sign in and sign up show light or dark only.
+        var path = window.location.pathname;
+        var lightDarkOnly = ['/sign-in', '/sign-up'].some(function (page) {
+          return path === page || path.indexOf(page + '/') === 0;
+        });
+        if (mode === 'carbon' && lightDarkOnly) mode = 'dark';
+        if (mode === 'system') {
+          var query = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+          mode = query && !query.matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', mode);
+        document.documentElement.setAttribute('data-accent', accent);
+        var colors = { carbon: '#050608', dark: '#070b14', light: '#f4f7fc' };
+        var themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', colors[mode]);
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>EV Insight</title>
+    <meta
+      name="description"
+      content="Estimate EV battery health and range from a measured capacity, with the assumptions and limits shown next to the result."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EV Insight" />
+    <meta property="og:title" content="EV Insight" />
+    <meta
+      property="og:description"
+      content="Estimate EV battery health and range from a measured capacity, with the assumptions and limits shown next to the result."
+    />
+    <meta property="og:image" content="/images/optimized/battery-1-small.jpg" />
+    <meta property="og:image:width" content="960" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

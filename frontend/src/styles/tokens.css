@@ -1,0 +1,245 @@
+/*
+ * Design tokens. See DESIGN.md. Colours are checked for contrast by
+ * src/lib/contrast.test.ts, which reads this file.
+ *
+ * The selectors are not tied to <html>, so any element carrying data-theme and
+ * data-accent shows that combination.
+ */
+
+:root {
+  --duration-theme: 200ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --header-height: 4.5rem;
+
+  /*
+   * Glass surfaces (sign-in card, dashboard panels): how much of --surface shows.
+   * Read by src/lib/contrast.test.ts, which checks text over the worst-case
+   * picture behind them.
+   */
+  --glass-rest: 38%;
+  --glass-active: 78%;
+  /* Accent mixed into the surface on hover or focus. */
+  --glass-tint: 6%;
+  /* Accent at the centre of the pointer spotlight. */
+  --glass-spotlight: 8%;
+  /*
+   * Sign in and sign up: the picture is shaded with --bg, and the card has a
+   * thicker backing. Its variant tint (features/auth/variants.ts) replaces the
+   * hover tint there, and its spotlight is softer.
+   */
+  --auth-scrim: 70%;
+  --auth-glass: 88%;
+  --auth-glass-active: 92%;
+  --auth-spotlight: 6%;
+  /* The top bar of those pages. */
+  --auth-bar: 85%;
+  /* Texture strength inside the results area (carbon only). */
+  --results-texture: 0.35;
+}
+
+/* Theme surfaces and text */
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #070b14;
+  --surface: #0e1626;
+  --surface-raised: #141f36;
+  --border: #1f2d4a;
+  --text: #e8eef9;
+  --text-muted: #93a3bf;
+  --texture: none;
+  --edge-glow: transparent;
+  /* Results area: a little brighter than the rest of the site. */
+  --results-bg: #0b1222;
+  --panel: #172238;
+  --panel-raised: #1e2b45;
+  /* SOH colour band. Independent of the accent, so its meaning never changes. */
+  --health-good: #4ade80;
+  --health-good-soft: #0f2a1c;
+  --health-moderate: #facc15;
+  --health-moderate-soft: #2e2a12;
+  --health-low: #f87171;
+  --health-low-soft: #3a1618;
+  --health-check: #94a3b8;
+  --health-check-soft: #1e2530;
+}
+
+/* Near-black. The only theme with the texture and the accent edge glow. */
+[data-theme='carbon'] {
+  color-scheme: dark;
+  --bg: #050608;
+  --surface: #0c0e12;
+  --surface-raised: #14171d;
+  --border: #262b34;
+  --text: #f1f3f7;
+  --text-muted: #a0a8b6;
+  --texture: url('/images/optimized/bg-carbon.jpg');
+  --edge-glow: color-mix(in srgb, var(--accent) 55%, transparent);
+  /* Results area: a little brighter than the rest of the site. */
+  --results-bg: #0d0f14;
+  --panel: #1d2027;
+  --panel-raised: #252931;
+  /* SOH colour band. Independent of the accent, so its meaning never changes. */
+  --health-good: #4ade80;
+  --health-good-soft: #0f2a1c;
+  --health-moderate: #facc15;
+  --health-moderate-soft: #2e2a12;
+  --health-low: #f87171;
+  --health-low-soft: #3a1618;
+  --health-check: #94a3b8;
+  --health-check-soft: #1e2530;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f7fc;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #d7e0ee;
+  --text: #0b1426;
+  --text-muted: #52617a;
+  --texture: none;
+  --edge-glow: transparent;
+  /* Results area: panels stand out from a slightly deeper background. */
+  --results-bg: #eaeff7;
+  --panel: #ffffff;
+  --panel-raised: #f8fafd;
+  /* SOH colour band. Independent of the accent, so its meaning never changes. */
+  --health-good: #166534;
+  --health-good-soft: #dcfce7;
+  --health-moderate: #854d0e;
+  --health-moderate-soft: #fef9c3;
+  --health-low: #b91c1c;
+  --health-low-soft: #fee2e2;
+  --health-check: #475569;
+  --health-check-soft: #e2e8f0;
+}
+
+/*
+ * Accents. --accent fills, --accent-contrast sits on it, --accent-strong is for
+ * accent-coloured text and focus outlines, --accent-soft is a tinted background.
+ */
+
+[data-theme='dark'][data-accent='blue'],
+[data-theme='carbon'][data-accent='blue'] {
+  --accent: #3b82f6;
+  --accent-strong: #60a5fa;
+  --accent-soft: #14264a;
+  --accent-contrast: #070b14;
+}
+
+[data-theme='dark'][data-accent='cyan'],
+[data-theme='carbon'][data-accent='cyan'] {
+  --accent: #22d3ee;
+  --accent-strong: #67e8f9;
+  --accent-soft: #0c2e3d;
+  --accent-contrast: #070b14;
+}
+
+[data-theme='dark'][data-accent='violet'],
+[data-theme='carbon'][data-accent='violet'] {
+  --accent: #a78bfa;
+  --accent-strong: #c4b5fd;
+  --accent-soft: #231f45;
+  --accent-contrast: #070b14;
+}
+
+[data-theme='dark'][data-accent='yellow'],
+[data-theme='carbon'][data-accent='yellow'] {
+  --accent: #facc15;
+  --accent-strong: #fde047;
+  --accent-soft: #2e2a17;
+  --accent-contrast: #070b14;
+}
+
+[data-theme='dark'][data-accent='red'],
+[data-theme='carbon'][data-accent='red'] {
+  --accent: #f87171;
+  --accent-strong: #fca5a5;
+  --accent-soft: #321a24;
+  --accent-contrast: #070b14;
+}
+
+[data-theme='dark'][data-accent='orange'],
+[data-theme='carbon'][data-accent='orange'] {
+  --accent: #fb923c;
+  --accent-strong: #fdba74;
+  --accent-soft: #31201a;
+  --accent-contrast: #070b14;
+}
+
+[data-theme='light'][data-accent='blue'] {
+  --accent: #1d4ed8;
+  --accent-strong: #1e40af;
+  --accent-soft: #dbeafe;
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='light'][data-accent='cyan'] {
+  --accent: #0e7490;
+  --accent-strong: #155e75;
+  --accent-soft: #cffafe;
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='light'][data-accent='violet'] {
+  --accent: #6d28d9;
+  --accent-strong: #5b21b6;
+  --accent-soft: #ede9fe;
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='light'][data-accent='yellow'] {
+  --accent: #a16207;
+  --accent-strong: #854d0e;
+  --accent-soft: #fef9c3;
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='light'][data-accent='red'] {
+  --accent: #b91c1c;
+  --accent-strong: #991b1b;
+  --accent-soft: #fee2e2;
+  --accent-contrast: #ffffff;
+}
+
+[data-theme='light'][data-accent='orange'] {
+  --accent: #c2410c;
+  --accent-strong: #9a3412;
+  --accent-soft: #ffedd5;
+  --accent-contrast: #ffffff;
+}
+
+/*
+ * Tailwind colour names. `inline` makes each utility read the variable on the
+ * element itself, so nested themes work; opacity modifiers (bg-accent/20) do too.
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-panel: var(--panel);
+  --color-panel-raised: var(--panel-raised);
+  --color-results-bg: var(--results-bg);
+  --color-tone: var(--tone);
+  --color-tone-soft: var(--tone-soft);
+}
+
+/* Self-hosted from Fontsource. See DESIGN.md for the type scale. */
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-display: 'Sora Variable', 'Manrope Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --text-hero: clamp(2.4rem, 1.2rem + 5.6vw, 6rem);
+  --text-hero--line-height: 1.02;
+  --text-title: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+  --text-title--line-height: 1.08;
+}

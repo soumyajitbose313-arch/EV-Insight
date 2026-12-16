@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="170 175 834 834" fill="none">
+  <!-- The EV Insight battery icon. A favicon cannot read the page's theme, so each
+       var() falls back to the default (blue) accent. -->
+  <defs>
+    <linearGradient id="p" gradientUnits="userSpaceOnUse" x1="200" y1="900" x2="980" y2="340">
+      <stop offset="0" stop-color="#3b82f6" style="stop-color: var(--accent, #3b82f6)" />
+      <stop offset="1" stop-color="#60a5fa" style="stop-color: var(--accent-strong, #60a5fa)" />
+    </linearGradient>
+    <linearGradient id="t" href="#p" gradientTransform="rotate(-25.6) translate(-496 -603)" />
+    <mask id="g" maskUnits="userSpaceOnUse" x="0" y="0" width="1054" height="1152">
+      <rect width="1054" height="1152" fill="#fff" />
+      <path d="M570 443 510 560 588 590 428 730 480 607 420 580Z" fill="#000" stroke="#000" stroke-width="94" stroke-linejoin="round" />
+      <path d="M565 535 660 470 738 562 925 380" stroke="#000" stroke-width="94" stroke-linejoin="round" />
+    </mask>
+  </defs>
+  <g transform="translate(496 603) rotate(25.6)">
+    <path d="M188-80V276A55 55 0 0 1 133 331H-133A55 55 0 0 1-188 276V-276A55 55 0 0 1-133-331H133A55 55 0 0 1 188-276V-205" stroke="url(#t)" stroke-width="38" />
+    <path d="M-85-346V-378A24 24 0 0 1-61-402H61A24 24 0 0 1 85-378V-346Z" fill="url(#t)" />
+  </g>
+  <g mask="url(#g)">
+    <g transform="translate(496 603) rotate(25.6)" fill="url(#t)">
+      <rect x="-150" y="-110" width="293" height="76" rx="14" />
+      <rect x="-150" y="-2" width="293" height="76" rx="14" />
+      <rect x="-150" y="99" width="293" height="76" rx="14" />
+      <rect x="-150" y="203" width="293" height="76" rx="14" />
+    </g>
+  </g>
+  <path d="M565 535 660 470 738 562 925 380" stroke="url(#p)" stroke-width="50" />
+  <path d="M996 332 957 477 852 368Z" fill="url(#p)" stroke="url(#p)" stroke-width="6" stroke-linejoin="round" />
+  <path d="M570 443 510 560 588 590 428 730 480 607 420 580Z" stroke="url(#p)" stroke-width="48" stroke-linejoin="round" />
+  <path d="M570 443 510 560 588 590 428 730 480 607 420 580Z" fill="#eff6ff" />
+  <path d="M239 315V435M179 375H299M666 883H788" stroke="url(#p)" stroke-width="32" />
+</svg>
