@@ -1,6 +1,6 @@
 # Dataset and model feature contract
 
-The tracked manifest is `data/EV_Insight_combined_dataset_manifest.json`. Verify its `sha256` against the extracted combined CSV before training.
+Verify the combined CSV against `EV_Insight_combined_dataset_manifest.json` before training. The notebooks accept the manifest in `data/` or alongside the prepared splits in `data/processed/synthetic_soh_v1/`.
 
 | Source filter | Rows | Training target | Split group | Status |
 | --- | ---: | --- | --- | --- |
