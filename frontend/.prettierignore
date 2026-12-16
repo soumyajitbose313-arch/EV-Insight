@@ -1,0 +1,4 @@
+dist
+coverage
+reference
+package-lock.json

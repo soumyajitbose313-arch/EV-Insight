@@ -1,0 +1,32 @@
+/* 80% accent, softened towards the text colour: a plain 80% opacity fails 4.5:1. */
+.logo-tagline {
+  color: color-mix(in srgb, var(--accent) 80%, var(--text));
+}
+
+.logo-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .logo:hover .logo-bar {
+    animation: logo-bar-fill 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--logo-bar) * 60ms);
+  }
+
+  .logo:hover .logo-bolt {
+    animation: logo-bolt-glow 600ms ease-out;
+  }
+}
+
+@keyframes logo-bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes logo-bolt-glow {
+  40% {
+    filter: drop-shadow(0 0 3px var(--accent-strong));
+  }
+}
