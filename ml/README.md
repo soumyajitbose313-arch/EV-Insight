@@ -4,6 +4,16 @@
 
 The notebooks create and verify the combined CSV, prepare the Version 1 synthetic battery SOH cohort, and visualize the data before training. The eight inputs and their units are defined in [the dataset contract](../docs/contracts/dataset.md). The [ML PRD](../docs/prd/EV_Insight_ML_PRD_Dataset_Updated.docx) covers training, evaluation and export.
 
+## SOH model summary
+
+FastAPI uses **SOH v1** by default. On 4,880 test observations from 390 synthetic batteries set aside for evaluation, **4,317 predictions (88.46%)** were within **5% of the reference SOH**. For example, a 60% reference counts predictions from 57% to 63%. [SOH v1 report](reports/synthetic_soh_v1/1.0.0/metrics.json)
+
+The lowest labeled SOH in the training and test splits was **55%**. Predictions below that range lack labeled examples for comparison, and these results apply to synthetic data.
+
+**SOH v2** is a candidate for lower health batteries. On test observations at or below 70% SOH, its average error fell from 6.66 to 3.16 percentage points. It produced 104 predictions above 100%, compared with one for v1. [SOH v2 comparison](reports/synthetic_soh_v2/2.0.0/metrics.json)
+
+The reports are generated locally by [notebook 04](notebooks/04_train_and_evaluate_soh.ipynb) and [notebook 05](notebooks/05_improve_soh_model.ipynb).
+
 ## Run in VS Code
 
 From the repository root, create a Python 3.11 or newer environment and install the notebook dependencies.
