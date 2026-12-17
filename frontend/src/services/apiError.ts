@@ -80,3 +80,11 @@ export function normalizeApiError(error: unknown): ApiProblem {
   // No answer at all: offline, refused, blocked, timed out, or no address configured.
   return { kind: 'network' };
 }
+
+export function friendlyApiError(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    const message = safeText(error.response?.data?.error?.message);
+    if (message) return message;
+  }
+  return 'Could not complete the request. Check your connection and try again.';
+}

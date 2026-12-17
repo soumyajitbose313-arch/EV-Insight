@@ -167,3 +167,31 @@ def test_csv_format_and_streamed_body_limit(advanced):
     streamed = advanced.post(BATCH, content=chunks(), headers={"Content-Type": "multipart/form-data; boundary=ev"})
     assert streamed.status_code == 413
     assert streamed.json()["error"]["code"] == "FILE_TOO_LARGE"
+
+def test_cycle_scenario_reuses_model_inside_verified_development_support(advanced, smoke):
+    info = advanced.get("/api/v1/ml/model-info").json()["data"]
+    assert info["held_out_batteries"] == 390
+    assert info["held_out_metrics"]["mae_pp"] > 0
+    bounds = info["scenario_bounds"]
+    assert bounds
+    example = next(
+        row for row in smoke["inputs"]
+        if all(limit["min"] <= row[key] <= limit["max"] for key, limit in bounds.items())
+        and row["cycle_count"] + 10 <= bounds["cycle_count"]["max"]
+    )
+    payload = {
+        "features": example, "end_cycle": int(example["cycle_count"]) + 10,
+        "model_name": info["model_name"], "model_version": info["model_version"],
+    }
+    route = "/api/v1/ml/cycle-scenario"
+    response = advanced.post(route, json=payload)
+    assert response.status_code == 200, response.text
+    points = response.json()["data"]["points"]
+    assert points[0]["cycle_count"] == example["cycle_count"]
+    assert points[-1]["cycle_count"] == payload["end_cycle"]
+    direct = advanced.post(SINGLE, json={**example, "cycle_count": points[-1]["cycle_count"]})
+    assert points[-1]["predicted_soh_percent"] == direct.json()["data"]["predicted_soh_percent"]
+    outside = advanced.post(route, json={**payload, "end_cycle": int(bounds["cycle_count"]["max"]) + 1})
+    assert outside.json()["error"]["code"] == "OUTSIDE_MODEL_SUPPORT"
+    wrong = advanced.post(route, json={**payload, "model_version": "different"})
+    assert wrong.json()["error"]["code"] == "MODEL_CHANGED"

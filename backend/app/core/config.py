@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, FiniteFloat, model_validator
+from pydantic import Field, FiniteFloat, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     max_csv_rows: int = Field(default=5000, ge=1, le=50_000)
     soh_warning_low_pct: FiniteFloat = Field(default=50, ge=0)
     soh_warning_high_pct: FiniteFloat = Field(default=110, gt=0)
+    app_origin: str = "http://localhost:5173"
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
+    supabase_secret_key: SecretStr = SecretStr("")
 
     @model_validator(mode="after")
     def check_warning_bounds(self) -> "Settings":

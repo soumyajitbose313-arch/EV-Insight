@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 
-import { PackExplorerSlot } from '@/components/results/PackExplorerSlot';
-import { ResultAnalysisPanel } from '@/components/results/ResultAnalysisPanel';
-import { ResultCharts } from '@/components/results/ResultCharts';
 import { ButtonLink } from '@/components/ui/Button';
 import { ArrowIcon } from '@/components/ui/Icon';
+import { BatchDashboard } from '@/features/results/BatchDashboard';
 import { AdvancedResultView, ExperimentalNotice } from '@/features/results/AdvancedResultView';
 import { QuickResultView } from '@/features/results/QuickResultView';
+import { ReportSaveStatus } from '@/features/results/ReportSaveStatus';
 import { useResults } from '@/features/results/ResultsStore';
 
 export type ResultKind = 'quick' | 'advanced';
@@ -30,8 +29,7 @@ export function EmptyResult({ kind }: { kind: ResultKind }) {
     <div className="result-panel space-y-3 p-6 sm:p-8">
       <h2 className="text-2xl">{empty.title}</h2>
       <p className="max-w-2xl text-muted">
-        Results are kept in this browser tab only while it is open. They are never saved, so after a
-        refresh or a logout this page is empty.
+        Find previously saved assessments in the dashboard Results page.
       </p>
       <ButtonLink to={empty.to}>
         {empty.action} <ArrowIcon />
@@ -42,14 +40,26 @@ export function EmptyResult({ kind }: { kind: ResultKind }) {
 
 /** The latest result of one kind, or its empty state, then the three reserved sections. */
 export function ResultsArea({ kind }: { kind: ResultKind }) {
-  const { quick, advanced } = useResults();
+  const { quick, advanced, batch, setQuick, setAdvanced } = useResults();
 
   let body: ReactNode;
   if (kind === 'quick') {
-    body = quick ? <QuickResultView result={quick} /> : <EmptyResult kind="quick" />;
+    body = quick ? (
+      <>
+        <ReportSaveStatus result={quick} onSaved={setQuick} />
+        <QuickResultView result={quick} />
+      </>
+    ) : (
+      <EmptyResult kind="quick" />
+    );
+  } else if (batch) {
+    body = <BatchDashboard run={batch} />;
   } else {
     body = advanced ? (
-      <AdvancedResultView result={advanced} />
+      <>
+        <ReportSaveStatus result={advanced} onSaved={setAdvanced} />
+        <AdvancedResultView result={advanced} />
+      </>
     ) : (
       <div className="space-y-6">
         <ExperimentalNotice />
@@ -60,13 +70,7 @@ export function ResultsArea({ kind }: { kind: ResultKind }) {
 
   return (
     <div className="results-zone">
-      <div className="shell space-y-12 py-10 sm:py-14">
-        {body}
-        {/* Reserved sections. None of them makes a request. BACKEND CONNECTS HERE. */}
-        <ResultAnalysisPanel status="unavailable" />
-        <ResultCharts series={undefined} />
-        <PackExplorerSlot />
-      </div>
+      <div className="shell space-y-12 py-10 sm:py-14">{body}</div>
     </div>
   );
 }

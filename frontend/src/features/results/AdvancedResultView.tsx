@@ -6,10 +6,11 @@ import {
   useHealthBand,
 } from '@/components/results/HealthBand';
 import { ResultNumber } from '@/components/results/ResultNumber';
+import { PackExplorerSlot } from '@/components/results/PackExplorerSlot';
 import { StaggerGroup, StaggerItem } from '@/components/motion/Stagger';
 import type { StoredResult } from '@/features/results/ResultsStore';
 import { isNumber, warningText } from '@/features/results/format';
-import type { AdvancedPredictionData } from '@/services/advancedAnalysisContract';
+import type { AdvancedPredictionData } from '@/types/responses';
 
 export function ExperimentalNotice() {
   return (
@@ -89,6 +90,8 @@ export function AdvancedResultView({ result }: { result: StoredResult<AdvancedPr
             ))}
           </dl>
 
+          {data.limitation ? <p className="text-sm text-muted">{data.limitation}</p> : null}
+
           {warnings.length > 0 ? (
             <div>
               <h3 className="text-lg">
@@ -125,6 +128,16 @@ export function AdvancedResultView({ result }: { result: StoredResult<AdvancedPr
           </div>
         </section>
       </StaggerItem>
+      {predicted ? (
+        <StaggerItem>
+          <PackExplorerSlot
+            mode="advanced"
+            caption="Experimental model prediction for this observation. Capacity and range require additional verified inputs."
+            metrics={[{ label: 'Predicted SOH', value: soh!, unit: '%' }]}
+            result={{ ...data, assessment_type: 'advanced_ml' }}
+          />
+        </StaggerItem>
+      ) : null}
     </StaggerGroup>
   );
 }

@@ -1,78 +1,70 @@
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+﻿import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import type { CsvRun } from '@/features/advanced-analysis/csv';
 import type { QuickFormValues } from '@/features/quick-assessment/schemas';
-import type { AdvancedPredictionData } from '@/services/advancedAnalysisContract';
-import type { QuickAssessmentData, ResponseMeta } from '@/types/responses';
+import type { QuickAssessmentPayload } from '@/types/requests';
+import type { AdvancedPredictionData, QuickAssessmentData, ResponseMeta } from '@/types/responses';
 
-export type StoredResult<T> = { data: T; meta?: ResponseMeta };
+export type StoredResult<T> = {
+  data: T;
+  meta?: ResponseMeta;
+  reportId?: string | null;
+  saveStatus?: 'saved' | 'failed';
+  quickInputs?: QuickAssessmentPayload;
+  retrySave?: () => Promise<StoredResult<T>>;
+};
 
 type ResultsValue = {
   quick: StoredResult<QuickAssessmentData> | null;
   advanced: StoredResult<AdvancedPredictionData> | null;
+  batch: CsvRun | null;
   setQuick: (result: StoredResult<QuickAssessmentData> | null) => void;
   setAdvanced: (result: StoredResult<AdvancedPredictionData> | null) => void;
-  /** What is typed into each form, so a visit to the Guide loses nothing. */
+  setBatch: (batch: CsvRun | null) => void;
   getQuickDraft: () => QuickFormValues | null;
   setQuickDraft: (values: QuickFormValues | null) => void;
-  getAdvancedDraft: () => QuickFormValues | null;
-  setAdvancedDraft: (values: QuickFormValues | null) => void;
   clear: () => void;
 };
 
 const ResultsContext = createContext<ResultsValue | null>(null);
 
-/**
- * The latest result of each kind, held in memory only (PRD §8.1): never in
- * localStorage, sessionStorage, cookies or the address. A refresh empties it.
- *
- * The Quick Assessment and Advanced Analysis forms call setQuick / setAdvanced
- * with the response when a request succeeds.
- */
 export function ResultsProvider({
   children,
   initial = {},
 }: {
   children: ReactNode;
-  /** For tests only. */
+  /** For tests that start on a result page. */
   initial?: {
     quick?: StoredResult<QuickAssessmentData>;
     advanced?: StoredResult<AdvancedPredictionData>;
+    batch?: CsvRun;
   };
 }) {
   const [quick, setQuick] = useState(initial.quick ?? null);
   const [advanced, setAdvanced] = useState(initial.advanced ?? null);
-  // A ref: it changes on every keystroke and nothing has to re-render for it.
+  const [batch, setBatch] = useState(initial.batch ?? null);
   const quickDraft = useRef<QuickFormValues | null>(null);
-  const advancedDraft = useRef<QuickFormValues | null>(null);
-  const draft = useMemo(
-    () => ({
-      getQuickDraft: () => quickDraft.current,
-      setQuickDraft: (values: QuickFormValues | null) => {
-        quickDraft.current = values;
-      },
-      getAdvancedDraft: () => advancedDraft.current,
-      setAdvancedDraft: (values: QuickFormValues | null) => {
-        advancedDraft.current = values;
-      },
-    }),
-    [],
-  );
 
   const value = useMemo<ResultsValue>(
     () => ({
       quick,
       advanced,
+      batch,
       setQuick,
       setAdvanced,
-      ...draft,
+      setBatch,
+      getQuickDraft: () => quickDraft.current,
+      setQuickDraft: (values) => {
+        quickDraft.current = values;
+      },
       clear: () => {
         setQuick(null);
         setAdvanced(null);
-        draft.setQuickDraft(null);
-        draft.setAdvancedDraft(null);
+        setBatch(null);
+        quickDraft.current = null;
       },
     }),
-    [quick, advanced, draft],
+    [quick, advanced, batch],
   );
 
   return <ResultsContext.Provider value={value}>{children}</ResultsContext.Provider>;

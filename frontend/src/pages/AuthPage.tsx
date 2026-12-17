@@ -19,18 +19,17 @@ const LIGHT_DARK = ['light', 'dark'] as const;
 const meta: Record<AuthMode, { title: string; description: string }> = {
   'sign-in': {
     title: 'Sign in',
-    description: 'Sign in to EV Insight as a buyer or seller. Accounts are not connected yet.',
+    description: 'Sign in to EV Insight as a buyer or seller.',
   },
   'sign-up': {
     title: 'Sign up',
-    description:
-      'Create an EV Insight account as a buyer or seller. Accounts are not connected yet.',
+    description: 'Create an EV Insight account as a buyer or seller.',
   },
 };
 
 /**
  * Sign in and sign up. Light and dark only: a saved carbon theme shows as dark here.
- * Interface only; see features/auth/authAdapter.ts.
+ * Existing EV Insight sign-in and sign-up layout.
  */
 export function AuthPage({ mode }: { mode: AuthMode }) {
   useLightDarkOnly();

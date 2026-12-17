@@ -1,6 +1,6 @@
 # EV Insight
 
-Shared workspace for the EV Insight backend and ML workstreams. Frontend is developed in a separate branch.
+EV Insight estimates battery health and driving range. This repo contains the frontend, API, and model training notebooks.
 
 ## Start here
 
@@ -14,6 +14,7 @@ Shared workspace for the EV Insight backend and ML workstreams. Frontend is deve
 
 | Folder | Primary owner | Responsibility |
 | --- | --- | --- |
+| `frontend/` | Frontend developer | React interface for Quick Assessment and Advanced Analysis |
 | `backend/` | Backend developer | FastAPI, Quick Assessment, CSV validation, model loading, API tests, Advanced SOH endpoints |
 | `ml/` | ML developer | Data audit, source-specific training, evaluation, model artifacts |
 | `docs/contracts/` | Shared | API, dataset, feature, and model handoff contracts |
@@ -29,8 +30,6 @@ The synthetic pack rows have `state_of_health_pct` for the experimental SOH demo
 
 Repository: https://github.com/soumyajitbose313-arch/EV-Insight
 
-The frontend folder does not exist in this repository. The frontend developer creates it on their branch.
-
 Teammates clone the repository into their own folders. After cloning, each starts a branch:
 
 ```powershell
@@ -40,6 +39,12 @@ git push -u origin feat/backend
 ```
 
 Open pull requests into `main`. Before new work, run `git fetch origin` and `git merge origin/main` on your feature branch. After a PR is merged, create the next branch from an updated `main`.
+
+## Run the app locally
+
+1. Start FastAPI using the [backend setup guide](backend/README.md).
+2. Copy `frontend/.env.example` to `frontend/.env`. Vite forwards same-origin API calls to FastAPI.
+3. Run `npm ci` and `npm run dev` in `frontend/`. Open `http://localhost:5173`. For sign-in and saved reports, follow the [Supabase setup](supabase/README.md).
 
 ## Backend and ML handoff
 

@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
 import { RouteErrorBoundary } from '@/app/RouteErrorBoundary';
-import { RequirePreview } from '@/features/auth/RequirePreview';
+import { RequireAccount } from '@/features/auth/RequireAccount';
 import { AppLayout } from '@/layouts/AppLayout';
 import { HomePage } from '@/pages/HomePage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -58,10 +58,17 @@ export const routes: RouteObject[] = [
         errorElement: <RouteErrorBoundary />,
         ...page(async () => ({ Component: (await import('@/pages/AuthPage')).SignUpPage })),
       },
+      ...(['confirm', 'recover', 'resend', 'reset'] as const).map((mode) => ({
+        path: 'auth/' + mode,
+        ...page(async () => {
+          const { AccountLinkPage } = await import('@/pages/AccountLinkPage');
+          return { Component: () => <AccountLinkPage mode={mode} /> };
+        }),
+      })),
       // Dashboard shell. The assessment pages keep their paths inside it.
-      // Everything in it needs the front-end preview session. See RequirePreview.
+      // All dashboard pages require a verified account.
       {
-        element: <RequirePreview />,
+        element: <RequireAccount />,
         children: [
           {
             ...page(async () => ({
@@ -81,6 +88,12 @@ export const routes: RouteObject[] = [
                     path: 'dashboard/results',
                     ...page(async () => ({
                       Component: (await import('@/pages/ResultsPage')).ResultsPage,
+                    })),
+                  },
+                  {
+                    path: 'dashboard/results/:reportId',
+                    ...page(async () => ({
+                      Component: (await import('@/pages/SavedReportPage')).SavedReportPage,
                     })),
                   },
                   {

@@ -39,6 +39,10 @@ class ArtifactMetadata(BaseModel):
     feature_units: dict[str, str]
     preprocessing: PreprocessingMetadata
     limitation: str = Field(min_length=1)
+    split_manifest_sha256: str | None = None
+    held_out_rows: int | None = None
+    held_out_batteries: int | None = None
+    held_out_metrics: dict[str, float] | None = None
 
 
 @dataclass(frozen=True)

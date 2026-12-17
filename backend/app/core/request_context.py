@@ -6,9 +6,14 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.errors import ApiError, error_response
+from app.schemas.common import Meta
 
 
 SMALL_REQUEST_BYTES = 64 * 1024
+
+
+def response_meta(request: Request) -> Meta:
+    return Meta(request_id=request.state.request_id)
 
 
 class RequestContext:

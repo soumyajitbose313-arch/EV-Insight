@@ -8,6 +8,7 @@ import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { Icon } from '@/components/ui/Icon';
 import { AuthNotice } from '@/features/auth/AuthNotice';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { ProfileMenu } from '@/features/auth/ProfileMenu';
 import { useLogout } from '@/features/auth/useLogout';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { isCurrent } from '@/layouts/navigation';
@@ -166,6 +167,7 @@ export function DashboardLayout() {
             <div className="lg:ml-auto">
               <ThemeSwitcher />
             </div>
+            <ProfileMenu />
           </div>
         </header>
 
