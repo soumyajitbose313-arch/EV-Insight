@@ -5,14 +5,18 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException
+import httpx
 
+from app.api.v1.auth import router as auth_router
 from app.api.v1.ml import router as ml_router
-from app.api.v1.router import meta, router as quick_router
+from app.api.v1.quick_assessment import router as quick_router
+from app.api.v1.reports import router as reports_router
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError, error_response
-from app.core.request_context import RequestContext
+from app.core.request_context import RequestContext, response_meta
 from app.schemas.common import ErrorDetail, HealthData, ReadinessData, SuccessEnvelope
 from app.services.soh_model import ModelState, load_soh_model
+from app.services.supabase import Supabase
 
 
 logger = logging.getLogger(__name__)
@@ -32,7 +36,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         application.state.soh_model = load_soh_model(settings)
-        yield
+        async with httpx.AsyncClient(timeout=8, follow_redirects=False, trust_env=False) as http:
+            application.state.supabase = Supabase(settings, http)
+            yield
 
     application = FastAPI(
         title="EV Insight API",
@@ -53,6 +59,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "X-Request-ID"],
         expose_headers=["X-Request-ID"],
     )
+
+    @application.middleware("http")
+    async def private_cache_control(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        for namespace in ("auth", "reports"):
+            prefix = f"{settings.api_v1_prefix}/{namespace}"
+            if path == prefix or path.startswith(prefix + "/"):
+                response.headers["Cache-Control"] = "no-store"
+                break
+        return response
 
     @application.exception_handler(ApiError)
     async def handle_api_error(request: Request, exc: ApiError):
@@ -86,7 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @application.get("/health", response_model=SuccessEnvelope[HealthData], tags=["health"])
     def health(request: Request):
-        return SuccessEnvelope(data=HealthData(service=settings.app_name), meta=meta(request))
+        return SuccessEnvelope(data=HealthData(service=settings.app_name), meta=response_meta(request))
 
     @application.get("/health/ready", response_model=SuccessEnvelope[ReadinessData], tags=["health"])
     def ready(request: Request):
@@ -95,10 +112,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ml_analysis="available" if status.model else "unavailable",
             ml_reason=status.reason,
         )
-        return SuccessEnvelope(data=data, meta=meta(request))
+        return SuccessEnvelope(data=data, meta=response_meta(request))
 
     application.include_router(quick_router, prefix=settings.api_v1_prefix, tags=["assessments"])
     application.include_router(ml_router, prefix=settings.api_v1_prefix)
+    application.include_router(auth_router, prefix=settings.api_v1_prefix)
+    application.include_router(reports_router, prefix=settings.api_v1_prefix)
     return application
 
 

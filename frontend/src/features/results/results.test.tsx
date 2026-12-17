@@ -8,7 +8,7 @@ import { ResultAnalysisPanel } from '@/components/results/ResultAnalysisPanel';
 import { ResultCharts } from '@/components/results/ResultCharts';
 import { HEALTH_BAND_NOTICE } from '@/lib/healthBand';
 import { mockHealth, renderApp } from '@/test/renderApp';
-import type { AdvancedPredictionData } from '@/services/advancedAnalysisContract';
+import type { AdvancedPredictionData } from '@/types/responses';
 import type { QuickAssessmentData } from '@/types/responses';
 
 // Test fixtures only. The running app never contains sample results.
@@ -129,20 +129,23 @@ describe('reserved sections without data', () => {
     );
   });
 
-  it('the pack explorer is an empty reserved container', () => {
-    render(<PackExplorerSlot />);
-    expect(screen.getByRole('heading', { name: 'Pack explorer' })).toBeInTheDocument();
-    expect(screen.getByText('Reserved for an interactive battery view')).toBeInTheDocument();
-    expect(document.querySelector('svg, canvas, img, button')).toBeNull();
+  it('exposes the current result in the 3D asset slot', () => {
+    render(
+      <PackExplorerSlot
+        mode="quick"
+        caption="Capacity-based assessment."
+        metrics={[{ label: 'SOH', value: 85, unit: '%' }]}
+      />,
+    );
+    expect(screen.getByRole('region', { name: '3D battery view' })).toHaveTextContent('85%');
   });
 
-  it('the results page makes no request for them', async () => {
-    // Only the two health checks are mocked; any other request fails the test.
-    renderApp('/dashboard/results');
+  it('shows the capacity comparison for a Quick result with both input capacities', async () => {
+    renderApp('/dashboard/results', { results: quick(FULL) });
     await heading('Results');
-    expect(screen.getByRole('heading', { name: 'Result analysis' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Charts' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Pack explorer' })).toBeInTheDocument();
+    const chart = screen.getByRole('figure', { name: 'Capacity comparison' });
+    expect(chart).toHaveTextContent('40 kWh');
+    expect(chart).toHaveTextContent('34 kWh');
   });
 });
 
@@ -276,13 +279,12 @@ describe('logout', () => {
     expect(screen.queryAllByText(/No result yet/)).toHaveLength(1);
 
     await user.click(screen.getAllByRole('button', { name: 'Logout' })[0]!);
-    expect(router.state.location.pathname).toBe('/');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
 
     // Signed out now, so the dashboard asks for a sign in first.
     await router.navigate('/dashboard');
     await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
-    await user.type(await screen.findByLabelText('Name', {}, { timeout: 4000 }), 'Sam');
-    await user.type(screen.getByLabelText('Email address'), 'sam@example.com');
+    await user.type(await screen.findByLabelText('Email address'), 'sam@example.com');
     await user.type(screen.getByLabelText('Password'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 

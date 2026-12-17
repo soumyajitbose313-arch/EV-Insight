@@ -17,7 +17,7 @@ const entries = [
     to: '/advanced-analysis',
     tag: 'Experimental',
     title: 'Advanced Analysis',
-    text: 'A machine-learning SOH model for CSV files, trained on synthetic pack records. Not validated on real EV batteries.',
+    text: 'Upload pack measurements in a CSV for SOH predictions. The model was trained on synthetic pack records. Not validated on real EV batteries.',
   },
 ] as const;
 

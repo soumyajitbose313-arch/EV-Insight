@@ -12,7 +12,10 @@ const flag = (defaultValue: 'true' | 'false') =>
 const envSchema = z.object({
   // No default: the backend address comes only from the build environment.
   // When it is missing, API checks report "status unknown" without a request.
-  VITE_API_BASE_URL: z.preprocess(blankAsUnset, z.url({ protocol: /^https?$/ }).optional()),
+  VITE_API_BASE_URL: z.preprocess(
+    blankAsUnset,
+    z.union([z.literal('same-origin'), z.url({ protocol: /^https?$/ })]).optional(),
+  ),
   VITE_ENABLE_HEALTH_TONE: flag('false'),
   VITE_ENABLE_3D: flag('true'),
 });

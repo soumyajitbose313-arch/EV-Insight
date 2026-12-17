@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { PageHeader } from '@/components/layout/PageHeader';
+import { ReportHistory } from '@/features/results/ReportHistory';
 import { ResultsArea, type ResultKind } from '@/features/results/ResultsArea';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { DURATION, EASE } from '@/styles/motion';
@@ -12,12 +13,9 @@ const TABS: readonly { id: ResultKind; label: string }[] = [
   { id: 'advanced', label: 'Advanced' },
 ];
 
-/** Latest in-memory result of each kind. The tab is in the address; the result is not. */
+/** History and the latest assessment, filtered by report type. */
 export function ResultsPage() {
-  useDocumentTitle(
-    'Results',
-    'The latest Quick Assessment and Advanced Analysis results, kept in memory only.',
-  );
+  useDocumentTitle('Results', 'Saved Quick Assessment and Advanced Analysis reports.');
   const [params, setParams] = useSearchParams();
   const tabsRef = useRef<HTMLDivElement>(null);
   const current: ResultKind = params.get('tab') === 'advanced' ? 'advanced' : 'quick';
@@ -46,8 +44,8 @@ export function ResultsPage() {
     <>
       <PageHeader
         title="Results"
-        eyebrow="Latest results"
-        description="Shown exactly as the backend returned them. Kept in memory only, never saved."
+        eyebrow="Report history"
+        description="Open your previous assessments and predictions."
         action={
           <div
             ref={tabsRef}
@@ -86,7 +84,8 @@ export function ResultsPage() {
         }
       />
       <div role="tabpanel" id="results-panel" aria-labelledby={`results-tab-${current}`}>
-        <ResultsArea key={current} kind={current} />
+        <ResultsArea key={`latest-${current}`} kind={current} />
+        <ReportHistory key={`history-${current}`} kind={current} />
       </div>
     </>
   );

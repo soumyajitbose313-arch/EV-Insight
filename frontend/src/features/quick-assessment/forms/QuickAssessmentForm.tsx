@@ -11,7 +11,7 @@ import {
 } from '@/features/quick-assessment/schemas';
 import { useResults } from '@/features/results/ResultsStore';
 
-export const FIELDS: readonly NumberFieldSpec<FieldName>[] = [
+const quickFields: readonly NumberFieldSpec<FieldName>[] = [
   {
     name: 'original_capacity_kwh',
     label: 'Original battery capacity',
@@ -46,16 +46,27 @@ export const FIELDS: readonly NumberFieldSpec<FieldName>[] = [
 export function QuickAssessmentForm() {
   const { getQuickDraft, setQuickDraft } = useResults();
   const { submit, pending, problem, reset } = useQuickAssessment();
+  const [save, setSave] = useState(true);
   const [initial] = useState(() => getQuickDraft() ?? EMPTY_VALUES);
 
   return (
     <NumberForm<QuickFormValues>
       name="Quick Assessment"
-      fields={FIELDS}
+      fields={quickFields}
       schema={quickFormSchema}
       initial={initial}
       onDraft={setQuickDraft}
-      submit={(values) => submit(toPayload(values))}
+      submit={(values) => submit({ payload: toPayload(values), save })}
+      saveOption={
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={save}
+            onChange={(event) => setSave(event.currentTarget.checked)}
+          />
+          Save to my report history
+        </label>
+      }
       pending={pending}
       problem={problem}
       reset={reset}
