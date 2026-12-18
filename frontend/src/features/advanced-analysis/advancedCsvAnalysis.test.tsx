@@ -69,6 +69,7 @@ it('previews the input then opens the dashboard with each returned prediction', 
   );
   expect(await screen.findByRole('region', { name: 'CSV preview' })).toHaveTextContent('Pack A');
   await user.click(within(form).getByRole('button', { name: 'Run analysis' }));
+  await screen.findByText('Prediction workspace', {}, { timeout: 4000 });
   await user.click(await screen.findByRole('button', { name: 'Data table' }));
   const table = await screen.findByRole(
     'table',
@@ -89,6 +90,60 @@ it('previews the input then opens the dashboard with each returned prediction', 
   expect(
     within(table).queryByRole('button', { name: 'Select CSV line 3' }),
   ).not.toBeInTheDocument();
+});
+
+it('shows one value instead of a repeated range for a single-row upload', async () => {
+  const user = userEvent.setup();
+  server.use(
+    http.post(endpoint, () =>
+      HttpResponse.json(
+        {
+          success: true,
+          data: {
+            ...info,
+            row_count: 1,
+            predictions: [
+              { row_number: 1, predicted_soh_percent: 93.87, warnings: [] },
+            ],
+          },
+        },
+        { headers },
+      ),
+    ),
+    http.get(`${API}/api/v1/ml/model-info`, () =>
+      HttpResponse.json(
+        {
+          success: true,
+          data: {
+            ...info,
+            held_out_batteries: 390,
+            held_out_rows: 4880,
+            held_out_metrics: { mae_pp: 1.97 },
+            scenario_bounds: null,
+          },
+        },
+        { headers },
+      ),
+    ),
+  );
+
+  renderApp('/advanced-analysis');
+  const form = await screen.findByRole('form', { name: 'CSV batch prediction' });
+  const csv = CSV_HEADER + ',battery_label\n' + data + ',Nissan Leaf 2018\n';
+  await user.upload(
+    within(form).getByLabelText('CSV file'),
+    new File([csv], 'used_ev_single_nissan_leaf.csv', { type: 'text/csv' }),
+  );
+  await user.click(within(form).getByRole('button', { name: 'Run analysis' }));
+
+  await screen.findByText('Prediction workspace', {}, { timeout: 4000 });
+  const rangeLabel = (await screen.findAllByText('Range')).find((element) => element.tagName === 'P');
+  expect(rangeLabel).toBeDefined();
+  const rangeCard = rangeLabel.parentElement;
+  expect(rangeCard).not.toBeNull();
+  expect(within(rangeCard!).getByText('93.87%')).toBeVisible();
+  expect(screen.queryByText('93.87–93.87%')).not.toBeInTheDocument();
+  expect(screen.getByRole('region', { name: '3D battery view' })).toHaveTextContent('93.87%');
 });
 
 it('maps a backend value error to the uploaded physical line', async () => {

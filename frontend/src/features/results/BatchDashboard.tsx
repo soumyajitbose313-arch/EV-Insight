@@ -219,7 +219,14 @@ export function BatchDashboard({ run }: { run: CsvRun }) {
             ['Rows', `${filtered.length}/${rows.length}`],
             ['Average', avg === null ? '—' : `${rounded(avg)}%`],
             ['Median', med === null ? '—' : `${rounded(med)}%`],
-            ['Range', low === null ? '—' : `${rounded(low)}–${rounded(high!)}%`],
+            [
+              'Range',
+              low === null
+                ? '—'
+                : low === high
+                  ? `${rounded(low)}%`
+                  : `${rounded(low)}–${rounded(high!)}%`,
+            ],
             ['Review', `${outCount}`],
           ].map(([label, value]) => (
             <div key={label} className="border-b border-border px-5 py-4 sm:border-r sm:border-b-0">
