@@ -366,130 +366,20 @@ Large datasets, model artifacts, environment files, virtual environments, and `n
 
 ## ▶️ Run the Project Locally
 
-The project runs as **two separate local processes** (FastAPI backend + Vite React frontend) in **two separate terminals** running at the same time.
+Install **Python 3.12** and **Node.js 24 LTS** with npm. Clone or download this repository and open its folder in VS Code.
 
-### 1. Requirements
+From the project root, run this in the VS Code terminal:
 
-- Windows 10/11 (PowerShell) — macOS/Linux also supported with standard `python3.12` / `source .venv/bin/activate`
-- Python `3.12`
-- Node.js `22.22+`, `24+`, or `26+`
-- `npm`
-- Supabase project (hosted) or Supabase CLI local stack — required only if you want sign-up, sign-in, and saved report history
-
-### 2. Clone the Repository
-
-```powershell
-git clone https://github.com/soumyajitbose313-arch/EV-Insight.git
-cd EV-Insight
+```sh
+python dev.py
 ```
 
-### 3. Configure Environment Files
+On Windows, use `py -3.12 dev.py` if `python` points to a different version. On macOS or Linux, use `python3.12 dev.py` if `python` is unavailable.
 
-Create the local `.env` files from the provided examples if they do not already exist:
+The first run creates the local environment files and Python virtual environment, installs the dependencies, and starts FastAPI and Vite in the same terminal. Later runs reuse the installed dependencies. Open the app at [localhost:5173](http://localhost:5173). Press **Ctrl+C** to stop both services.
 
-```powershell
-# From the repository root:
-if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
-if (-not (Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
-```
-
-- **`backend/.env`**:
-  - Leave `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` empty for calculation-only local use (Quick Assessment and Advanced ML Analysis work without Supabase).
-  - Fill in all three Supabase variables (and set `APP_ORIGIN=http://localhost:5173`) to enable authentication and saved reports.
-- **`frontend/.env`**:
-  - Keep `VITE_API_BASE_URL=same-origin` and `API_PROXY_TARGET=http://127.0.0.1:8000` so Vite proxies `/api/*` and `/health*` directly to the backend.
-
-### 4. Start the Backend (Terminal 1)
-
-Open your **first terminal** in the repository root and start FastAPI on port `8000`:
-
-**First-time setup & start:**
-
-```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-> **Note:** If you have multiple Python versions installed and `py -3.12` is not registered on Windows, create the virtual environment directly with your Python 3.12 executable (for example `& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv`), or run `uvicorn` directly with that Python 3.12 executable if dependencies are already installed.
-
-**Subsequent starts (when `.venv` is already set up):**
-
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Keep this terminal running. Verify the backend directly at:
-
-- API root / Swagger docs: <http://127.0.0.1:8000/docs>
-- Health check: <http://127.0.0.1:8000/health>
-- ML & service readiness: <http://127.0.0.1:8000/health/ready>
-
-### 5. Start the Frontend (Terminal 2)
-
-Open a **second terminal** in the repository root and start Vite on port `5173`:
-
-**First-time setup & start:**
-
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
-
-**Subsequent starts:**
-
-```powershell
-cd frontend
-npm run dev
-```
-
-Keep this terminal running alongside the backend terminal, then open the app in your browser at:
-
-```text
-http://localhost:5173
-```
-
-> **Important for Authentication:** Always open the app through the Vite frontend URL (`http://localhost:5173`, matching `APP_ORIGIN` in `backend/.env`), not directly on port `8000`. Vite proxies same-origin `/api/*` and `/health*` requests to `http://127.0.0.1:8000`, which allows HttpOnly session cookies and `Origin` checks to work properly without CORS or cookie errors.
-
-### 6. Configure Supabase Accounts and Reports (Optional)
-
-Only required for sign-in, sign-up, and saved reports:
-
-1. In `backend/.env`, set:
-
-   ```text
-   SUPABASE_URL=
-   SUPABASE_PUBLISHABLE_KEY=
-   SUPABASE_SECRET_KEY=
-   APP_ORIGIN=http://localhost:5173
-   ```
-
-2. Keep `SUPABASE_SECRET_KEY` server-side (never expose it in `frontend/.env`).
-3. Enable email/password authentication in Supabase Auth (see `supabase/config.toml` for local CLI defaults, including `enable_confirmations = false`).
-4. Configure redirect URLs:
-
-   ```text
-   http://localhost:5173/auth/confirm
-   http://localhost:5173/auth/reset
-   ```
-
-5. Apply [`supabase/migrations/20261217000100_assessment_reports.sql`](supabase/migrations/20261217000100_assessment_reports.sql).
-
-For local Supabase:
-
-```powershell
-supabase migration up --local
-```
-
-For hosted Supabase, apply the migration through SQL Editor or the project migration workflow.
-
-Complete setup details are documented in [supabase/README.md](supabase/README.md).
+- **Browser assessments and saved reports** require a Supabase project. Add its `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` to `backend/.env`, apply the report migration, and restart `python dev.py`. The [Supabase setup guide](supabase/README.md) covers the migration, email authentication, and redirect URLs. Keep the secret key in `backend/.env`.
+- **Try the API without a Supabase account.** Open [Swagger UI](http://127.0.0.1:8000/docs) to run Quick Assessment or Advanced SOH prediction directly. The repository includes the SOH model, so the training dataset is only needed for retraining. Check [readiness](http://localhost:5173/health/ready) to confirm the frontend can reach FastAPI and the model loaded.
 
 ---
 
