@@ -2,6 +2,7 @@ fastapi==0.168.0
 uvicorn==0.57.0
 pydantic-settings==2.16.4
 python-multipart==0.0.34
+httpx==0.29.0
 numpy==2.3.5
 xgboost==3.4.1
 

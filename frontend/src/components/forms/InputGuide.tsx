@@ -5,13 +5,20 @@ const LINES = [
   'Energy consumption: your driving figure in kWh per 100 km. Example: 16 kWh/100 km.',
 ];
 
-/** Fixed explanatory text under a form. It is not connected to the fields or to any request. */
-export function InputGuide({ note }: { note: string }) {
+export function InputGuide({
+  note,
+  heading = 'Examples',
+  lines = LINES,
+}: {
+  note: string;
+  heading?: string;
+  lines?: readonly string[];
+}) {
   return (
     <div className="max-w-3xl space-y-2 px-1 text-xs font-normal text-muted select-none">
-      <p>Examples</p>
+      <p>{heading}</p>
       <ul className="space-y-1">
-        {LINES.map((line) => (
+        {lines.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>

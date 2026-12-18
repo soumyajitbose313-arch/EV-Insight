@@ -2,8 +2,6 @@ import { z } from 'zod';
 
 import { httpClient } from '@/services/httpClient';
 
-// TODO: these fields follow the placeholder types in types/responses.ts. Confirm
-// them against the real backend.
 const healthSchema = z.object({
   success: z.literal(true),
   data: z.object({ status: z.string().optional() }),
@@ -14,7 +12,7 @@ const readinessSchema = z.object({
   data: z.object({
     quick_assessment: z.string().optional(),
     ml_analysis: z.string().optional(),
-    ml_reason: z.string().optional(),
+    ml_reason: z.string().nullish(),
   }),
 });
 

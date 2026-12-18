@@ -5,7 +5,6 @@ import { httpClient } from '@/services/httpClient';
 import type { QuickAssessmentPayload } from '@/types/requests';
 import type { QuickAssessmentData } from '@/types/responses';
 
-// TODO: placeholder, like QuickAssessmentData. Align with the backend's real response.
 const dataSchema = z.object({
   method: optionalText,
   soh_percent: optionalNumber,

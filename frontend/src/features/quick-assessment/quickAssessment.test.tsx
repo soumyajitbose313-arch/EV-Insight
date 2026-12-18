@@ -121,6 +121,7 @@ async function open() {
   const user = userEvent.setup();
   const router = renderApp('/quick-assessment');
   await screen.findByRole('form', { name: 'Quick Assessment' }, { timeout: 4000 });
+  await user.click(screen.getByRole('checkbox', { name: 'Save to my report history' }));
   return { user, router };
 }
 
@@ -412,8 +413,7 @@ describe('Quick Assessment page', () => {
     await user.click(screen.getAllByRole('button', { name: 'Logout' })[0]!);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     await router.navigate('/quick-assessment');
-    await user.type(await screen.findByLabelText('Name', {}, { timeout: 4000 }), 'Test');
-    await user.type(screen.getByLabelText('Email address'), 'test@example.com');
+    await user.type(await screen.findByLabelText('Email address'), 'test@example.com');
     await user.type(screen.getByLabelText('Password'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 

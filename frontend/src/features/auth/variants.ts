@@ -1,4 +1,4 @@
-import type { AuthVariant } from '@/features/auth/authAdapter';
+import type { AuthVariant } from '@/features/auth/accountApi';
 import type { AuthMode } from '@/features/auth/schemas';
 import type { PictureName } from '@/lib/pictures';
 

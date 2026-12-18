@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -33,7 +33,7 @@ describe('routes', () => {
     renderApp(path);
 
     expect(await heading(title)).toBeInTheDocument();
-    expect(document.title).toBe(`${documentTitle} | EV Insight`);
+    await waitFor(() => expect(document.title).toBe(`${documentTitle} | EV Insight`));
   });
 
   it('marks the current page in the site navigation', () => {

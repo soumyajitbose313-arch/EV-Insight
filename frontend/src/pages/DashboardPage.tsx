@@ -27,7 +27,7 @@ const ENTRIES = [
     to: '/advanced-analysis',
     title: 'Advanced Analysis',
     tag: 'Experimental',
-    text: 'Upload a CSV for one SOH prediction per row. The model is trained on synthetic data and is not validated on real vehicles.',
+    text: 'Upload a CSV of pack observations for row-by-row SOH predictions. The model is trained on synthetic data and is not validated on real vehicles.',
   },
 ] as const;
 
@@ -38,7 +38,7 @@ function LatestQuick() {
 
   if (!quick) {
     return (
-      <p className="text-muted">No result yet. Results are kept only while this tab is open.</p>
+      <p className="text-muted">No result yet in this tab. Open Results to see saved reports.</p>
     );
   }
 
@@ -57,11 +57,12 @@ function LatestQuick() {
 }
 
 function LatestAdvanced() {
-  const { advanced } = useResults();
+  const { advanced, batch } = useResults();
+  const prediction = batch?.prediction ?? advanced?.data;
 
-  if (!advanced) {
+  if (!prediction) {
     return (
-      <p className="text-muted">No result yet. Results are kept only while this tab is open.</p>
+      <p className="text-muted">No result yet in this tab. Open Results to see saved reports.</p>
     );
   }
 
@@ -70,11 +71,11 @@ function LatestAdvanced() {
       <p className="tag text-accent-strong">Experimental, synthetic data</p>
       <p>
         Model:{' '}
-        <span className="font-mono font-bold">{advanced.data.model_name ?? 'Not returned'}</span>
+        <span className="font-mono font-bold">{prediction.model_name ?? 'Not returned'}</span>
       </p>
       <p>
         Version:{' '}
-        <span className="font-mono font-bold">{advanced.data.model_version ?? 'Not returned'}</span>
+        <span className="font-mono font-bold">{prediction.model_version ?? 'Not returned'}</span>
       </p>
       <EstimateNotice />
     </div>

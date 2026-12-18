@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { PackExplorerSlot } from '@/components/results/PackExplorerSlot';
+import { CapacityComparison } from '@/features/results/CapacityComparison';
 import { EstimateNotice } from '@/components/results/EstimateNotice';
 import {
   HealthBandNotice,
@@ -36,7 +38,17 @@ function SohGauge({ soh, outOfRange }: { soh: unknown; outOfRange: boolean }) {
   );
 }
 
-function Figure({ label, value, unit }: { label: string; value: unknown; unit: string }) {
+function Figure({
+  label,
+  value,
+  unit,
+  hint,
+}: {
+  label: string;
+  value: unknown;
+  unit: string;
+  hint?: string;
+}) {
   return (
     <div className="result-panel p-5">
       <dt className="text-sm text-muted">{label}</dt>
@@ -44,6 +56,7 @@ function Figure({ label, value, unit }: { label: string; value: unknown; unit: s
         <ResultNumber value={value} />
         {isNumber(value) ? <span className="ml-1 text-base text-muted">{unit}</span> : null}
       </dd>
+      {hint && isNumber(value) ? <dd className="mt-2 text-sm text-muted">{hint}</dd> : null}
     </div>
   );
 }
@@ -73,7 +86,26 @@ export function NoticeList({ title, items }: { title: string; items: readonly Re
 
 /** Every figure comes from the response, unchanged. Nothing is recomputed. */
 export function QuickResultView({ result }: { result: StoredResult<QuickAssessmentData> }) {
-  const { data, meta } = result;
+  const { meta } = result;
+  const battery = result.quickInputs?.battery;
+  const data = {
+    ...result.data,
+    ...(battery
+      ? {
+          original_capacity_kwh: battery.original_capacity_kwh,
+          current_measured_capacity_kwh: battery.current_measured_capacity_kwh,
+        }
+      : {}),
+  };
+  const packMetrics = [
+    { label: 'Calculated SOH', value: data.soh_percent, unit: '%' },
+    { label: 'Usable energy', value: data.usable_energy_kwh, unit: 'kWh' },
+    {
+      label: 'Current charge',
+      value: data.state_of_charge_percent ?? battery?.state_of_charge_percent,
+      unit: '%',
+    },
+  ].flatMap(({ label, value, unit }) => (isNumber(value) ? [{ label, value, unit }] : []));
   const band = useHealthBand(data.soh_percent);
   const formula = formulaLine(data);
   const ranges = PROFILES.filter(([key]) => data.range_estimates_km?.[key] !== undefined);
@@ -123,6 +155,10 @@ export function QuickResultView({ result }: { result: StoredResult<QuickAssessme
           <h2 id="figures-title" className="text-2xl">
             Capacity, energy and range
           </h2>
+          <p className="text-sm text-muted">
+            Original and measured capacities are inputs. The other figures are estimates calculated
+            from them and the supplied charge and consumption.
+          </p>
           <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Figure label="Original capacity" value={data.original_capacity_kwh} unit="kWh" />
             <Figure
@@ -134,17 +170,35 @@ export function QuickResultView({ result }: { result: StoredResult<QuickAssessme
               label="Estimated remaining capacity"
               value={data.estimated_remaining_capacity_kwh}
               unit="kWh"
+              hint="Estimated full-charge capacity available now."
             />
             {data.capacity_loss_percent !== undefined ? (
-              <Figure label="Capacity loss" value={data.capacity_loss_percent} unit="%" />
+              <Figure
+                label="Capacity loss"
+                value={data.capacity_loss_percent}
+                unit="%"
+                hint="Change compared with the original capacity."
+              />
             ) : null}
-            <Figure label="Usable energy" value={data.usable_energy_kwh} unit="kWh" />
+            <Figure
+              label="Entered state of charge"
+              value={data.state_of_charge_percent ?? battery?.state_of_charge_percent}
+              unit="%"
+              hint="Charge level supplied for this calculation."
+            />
+            <Figure
+              label="Usable energy"
+              value={data.usable_energy_kwh}
+              unit="kWh"
+              hint="Estimated energy at the supplied charge level."
+            />
             {ranges.map(([key, label]) => (
               <Figure
                 key={key}
                 label={`Range, ${label.toLowerCase()} driving`}
                 value={data.range_estimates_km?.[key]}
                 unit="km"
+                hint="Estimated distance at the supplied energy consumption."
               />
             ))}
           </dl>
@@ -154,6 +208,21 @@ export function QuickResultView({ result }: { result: StoredResult<QuickAssessme
         </section>
       </StaggerItem>
 
+      <StaggerItem>
+        <CapacityComparison
+          rated={data.original_capacity_kwh}
+          measured={data.current_measured_capacity_kwh}
+        />
+      </StaggerItem>
+      <StaggerItem>
+        <PackExplorerSlot
+          mode="quick"
+          metrics={packMetrics}
+          caption="From this capacity-based assessment."
+          result={{ ...data, assessment_type: 'quick' }}
+          input={{ battery }}
+        />
+      </StaggerItem>
       <StaggerItem className="space-y-4">
         <NoticeList title="Warnings" items={warnings} />
         <NoticeList title="Limitations" items={data.limitations ?? []} />

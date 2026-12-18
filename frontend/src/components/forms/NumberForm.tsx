@@ -49,6 +49,7 @@ type NumberFormProps<Values extends Record<string, string>> = {
   waiting?: ReactNode;
   /** One short line at the top of the card. */
   notice?: ReactNode;
+  saveOption?: ReactNode;
   guideLabel: string;
   /** Set when a 503 has its own message and a way to another page. */
   unavailable?: { message: string; to: string; action: string };
@@ -87,6 +88,7 @@ export function NumberForm<Values extends Record<string, string>>({
   pendingLabel,
   waiting,
   notice,
+  saveOption,
   guideLabel,
   unavailable,
 }: NumberFormProps<Values>) {
@@ -129,7 +131,7 @@ export function NumberForm<Values extends Record<string, string>>({
     for (const detail of found.details) {
       const field = fieldFor(detail.field);
       if (!field) continue;
-      const base = detail.message ?? 'The service did not accept this value.';
+      const base = detail.message ?? detail.issue ?? 'The service did not accept this value.';
       setError(field.name as string as Path<Values>, {
         type: 'server',
         message: `${base.replace(/\.?$/, '.')} ${field.expected}`,
@@ -157,7 +159,7 @@ export function NumberForm<Values extends Record<string, string>>({
   const isUnavailable =
     unavailable !== undefined &&
     problem?.kind === 'http' &&
-    (problem.status === 503 || problem.code === 'ML_MODEL_UNAVAILABLE');
+    (problem.code === 'ML_MODEL_UNAVAILABLE' || (problem.status === 503 && !problem.code));
 
   return (
     <Reveal className="max-w-3xl">
@@ -170,6 +172,7 @@ export function NumberForm<Values extends Record<string, string>>({
           onSubmit={onSubmit}
         >
           {notice}
+          {saveOption}
           <div className="grid gap-4 md:grid-cols-2">
             {fields.map((field) => (
               <FloatingField
