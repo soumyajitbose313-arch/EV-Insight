@@ -82,3 +82,46 @@ Every successful Advanced response includes the synthetic data warning. If the m
 | 503 | ML_MODEL_UNAVAILABLE | Advanced SOH has no compatible loaded artifact |
 
 The default upload limits are 5 MiB and 5,000 data records. CSV value errors include a field path such as `file.rows.2.voltage_avg_v`. Quick Assessment remains available when the SOH artifact is unavailable.
+
+## Accounts and report history
+
+Cookie-based routes are additive. They use the same success and error envelopes. All cookie mutations require the exact configured app Origin and the `X-EV-Request: 1` header. Account and report responses use `Cache-Control: no-store`.
+
+| Route under /api/v1 | Purpose |
+| --- | --- |
+| POST /auth/sign-up | Create a Supabase account and request email confirmation |
+| POST /auth/sign-in | Sign in with email and password and set HttpOnly cookies |
+| GET /auth/session | Return basic account details and the chosen avatar for a valid access cookie |
+| POST /auth/profile | Save an allowed avatar ID for the signed-in account |
+| POST /auth/refresh | Rotate the access and refresh cookies |
+| POST /auth/sign-out | Revoke the current session and clear cookies |
+| POST /auth/resend, POST /auth/recover | Request an email link |
+| POST /auth/confirm, POST /auth/reset | Verify email credentials and complete password recovery |
+| POST /reports/quick, POST /reports/advanced | Run the original assessment and save its snapshot |
+| GET /reports | List the signed-in user's reports, newest first, filtered by kind |
+| GET /reports/{id}, DELETE /reports/{id} | Open or delete an owned report |
+
+Saving uses the same body as the calculation endpoint and requires an `Idempotency-Key` UUID. The response data contains `result`, `report_id`, and `save_status`. If storage is unavailable after a successful assessment, it returns the result with `save_status=failed` and a null report ID. Retry the same payload and key. Reusing a saved key with different inputs returns `REPORT_KEY_REUSED` (409).
+
+List accepts optional `kind=quick|advanced`, `limit` up to 50, and `offset`. It returns `reports` and `next_offset`. Detail includes saved inputs, result, and snapshot version. Missing and other users' report IDs both return 404. Missing or expired account credentials return `SESSION_REQUIRED` (401). Report storage and calculation-only APIs can be used independently.
+
+Email link confirmation accepts exactly one of a PKCE `code` or a `token_hash`, along with `type=email|recovery`. Default signup, resend, and reset links use PKCE and need the HttpOnly verifier from the browser that requested the link. Customized emails may supply a token hash. Neither flow returns access or refresh tokens to the browser's JavaScript.
+
+See the [Supabase setup](../../supabase/README.md) for local and hosted configuration.
+
+## SOH dashboard evidence and scenarios
+
+`GET /api/v1/ml/model-info` returns the loaded model's version, scope, limitation, available held-out
+synthetic metrics, and verified development bounds when the artifact checksum and split-manifest
+checksum match. The bundled v1 bounds use only the train and validation partitions of the model's
+verified split manifest. They are observed marginal ranges and do not measure real-battery coverage
+or uncertainty.
+
+`POST /api/v1/ml/cycle-scenario` accepts the selected row as `features`, a later integer `end_cycle`,
+and the batch's `model_name` and `model_version`. It reruns the same loaded artifact for up to 21
+points, includes both endpoints, holds seven inputs fixed, and returns the same model details and
+ordered comparison points. Unverified support or out-of-range features return 422. A changed model
+version returns 409. Both routes return 503 if Advanced inference is unavailable.
+
+The avatar update accepts one `avatar_id` from `battery`, `bolt`, `car`, `leaf`, and `wheel`.
+It uses the verified account cookie and the same origin guard as other account mutations.

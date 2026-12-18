@@ -1,52 +1,86 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
-import { createAuthAdapter, type AuthAdapter, type AuthVariant } from '@/features/auth/authAdapter';
-import { PERSIST_PREVIEW_SESSION } from '@/features/auth/config';
-import { readPreviewSession, writePreviewSession } from '@/features/auth/previewSession';
+import { getAccount, type Account } from '@/features/auth/accountApi';
+import { SESSION_EVENT, notifySessionChanged } from '@/services/privateApi';
 
 type AuthValue = {
-  adapter: AuthAdapter;
-  /** A one-off message for the next page, held in memory only. */
+  account: Account | null;
+  loading: boolean;
+  unavailable: boolean;
+  setAccount: (account: Account | null) => void;
   notice: string | null;
   setNotice: (notice: string | null) => void;
-  /** The audience of the preview session, or null when signed out. */
-  preview: AuthVariant | null;
-  startPreview: (audience: AuthVariant) => void;
-  endPreview: () => void;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-export function AuthProvider({
-  children,
-  adapter: given,
-  persist = PERSIST_PREVIEW_SESSION,
-}: {
-  children: ReactNode;
-  /** For tests. The app uses createAuthAdapter(). */
-  adapter?: AuthAdapter;
-  /** For tests. The app uses PERSIST_PREVIEW_SESSION. */
-  persist?: boolean;
-}) {
-  const [adapter] = useState(() => given ?? createAuthAdapter());
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [account, setUser] = useState<Account | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [preview, setPreview] = useState(() => (persist ? readPreviewSession() : null));
-  const value = useMemo(() => {
-    const change = (audience: AuthVariant | null) => {
-      setPreview(audience);
-      if (persist) writePreviewSession(audience);
-    };
-    return {
-      adapter,
-      notice,
-      setNotice,
-      preview,
-      startPreview: change,
-      endPreview: () => change(null),
-    };
-  }, [adapter, notice, preview, persist]);
+  const revision = useRef(0);
+  const owner = useRef<string | null>(null);
+  const [accountEpoch, setAccountEpoch] = useState(0);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const setCurrentAccount = useCallback((user: Account | null) => {
+    const next = user?.id ?? null;
+    if (owner.current && owner.current !== next) setAccountEpoch((epoch) => epoch + 1);
+    owner.current = next;
+    setUser(user);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function syncAccount() {
+      const current = ++revision.current;
+      try {
+        const user = await getAccount();
+        if (!active || current !== revision.current) return;
+        setCurrentAccount(user);
+        setUnavailable(false);
+      } catch {
+        if (active && current === revision.current) setUnavailable(true);
+      } finally {
+        if (active && current === revision.current) setLoading(false);
+      }
+    }
+    function onFocus() {
+      if (document.visibilityState === 'visible') void syncAccount();
+    }
+    void syncAccount();
+    window.addEventListener(SESSION_EVENT, syncAccount);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      active = false;
+      window.removeEventListener(SESSION_EVENT, syncAccount);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [setCurrentAccount]);
+
+  function setAccount(user: Account | null) {
+    revision.current++;
+    setCurrentAccount(user);
+    setLoading(false);
+    setUnavailable(false);
+    setNotice(null);
+    notifySessionChanged();
+  }
+
+  return (
+    <AuthContext.Provider value={{ account, loading, unavailable, setAccount, notice, setNotice }}>
+      <Fragment key={accountEpoch}>{children}</Fragment>
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthValue {

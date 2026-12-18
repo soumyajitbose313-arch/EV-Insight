@@ -366,13 +366,15 @@ Large datasets, model artifacts, environment files, virtual environments, and `n
 
 ## ▶️ Run the Project Locally
 
+The project runs as **two separate local processes** (FastAPI backend + Vite React frontend) in **two separate terminals** running at the same time.
+
 ### 1. Requirements
 
-- Windows 10/11
+- Windows 10/11 (PowerShell) — macOS/Linux also supported with standard `python3.12` / `source .venv/bin/activate`
 - Python `3.12`
 - Node.js `22.22+`, `24+`, or `26+`
-- npm
-- Supabase project, CLI stack, or hosted database only if accounts/report history are needed
+- `npm`
+- Supabase project (hosted) or Supabase CLI local stack — required only if you want sign-up, sign-in, and saved report history
 
 ### 2. Clone the Repository
 
@@ -381,7 +383,27 @@ git clone https://github.com/soumyajitbose313-arch/EV-Insight.git
 cd EV-Insight
 ```
 
-### 3. Start the FastAPI Backend
+### 3. Configure Environment Files
+
+Create the local `.env` files from the provided examples if they do not already exist:
+
+```powershell
+# From the repository root:
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+if (-not (Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
+```
+
+- **`backend/.env`**:
+  - Leave `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` empty for calculation-only local use (Quick Assessment and Advanced ML Analysis work without Supabase).
+  - Fill in all three Supabase variables (and set `APP_ORIGIN=http://localhost:5173`) to enable authentication and saved reports.
+- **`frontend/.env`**:
+  - Keep `VITE_API_BASE_URL=same-origin` and `API_PROXY_TARGET=http://127.0.0.1:8000` so Vite proxies `/api/*` and `/health*` directly to the backend.
+
+### 4. Start the Backend (Terminal 1)
+
+Open your **first terminal** in the repository root and start FastAPI on port `8000`:
+
+**First-time setup & start:**
 
 ```powershell
 cd backend
@@ -389,44 +411,57 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-Copy-Item .env.example .env
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Open:
+> **Note:** If you have multiple Python versions installed and `py -3.12` is not registered on Windows, create the virtual environment directly with your Python 3.12 executable (for example `& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv`), or run `uvicorn` directly with that Python 3.12 executable if dependencies are already installed.
 
-- API root: <http://127.0.0.1:8000>
-- Swagger: <http://127.0.0.1:8000/docs>
-- Health: <http://127.0.0.1:8000/health>
-- Readiness: <http://127.0.0.1:8000/health/ready>
+**Subsequent starts (when `.venv` is already set up):**
 
-For calculation-only local use, Supabase variables may remain empty.
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
 
-### 4. Start the React Frontend
+Keep this terminal running. Verify the backend directly at:
 
-Open a second terminal:
+- API root / Swagger docs: <http://127.0.0.1:8000/docs>
+- Health check: <http://127.0.0.1:8000/health>
+- ML & service readiness: <http://127.0.0.1:8000/health/ready>
+
+### 5. Start the Frontend (Terminal 2)
+
+Open a **second terminal** in the repository root and start Vite on port `5173`:
+
+**First-time setup & start:**
 
 ```powershell
 cd frontend
-Copy-Item .env.example .env
 npm ci
 npm run dev
 ```
 
-Open:
+**Subsequent starts:**
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Keep this terminal running alongside the backend terminal, then open the app in your browser at:
 
 ```text
 http://localhost:5173
 ```
 
-The frontend development server proxies same-origin API routes to `http://127.0.0.1:8000`.
+> **Important for Authentication:** Always open the app through the Vite frontend URL (`http://localhost:5173`, matching `APP_ORIGIN` in `backend/.env`), not directly on port `8000`. Vite proxies same-origin `/api/*` and `/health*` requests to `http://127.0.0.1:8000`, which allows HttpOnly session cookies and `Origin` checks to work properly without CORS or cookie errors.
 
-### 5. Configure Supabase Accounts and Reports
+### 6. Configure Supabase Accounts and Reports (Optional)
 
-Only required for sign-in and saved reports:
+Only required for sign-in, sign-up, and saved reports:
 
-1. Copy `backend/.env.example` to `backend/.env`.
-2. Set:
+1. In `backend/.env`, set:
 
    ```text
    SUPABASE_URL=
@@ -435,16 +470,16 @@ Only required for sign-in and saved reports:
    APP_ORIGIN=http://localhost:5173
    ```
 
-3. Keep `SUPABASE_SECRET_KEY` server-side.
-4. Enable email/password authentication.
-5. Configure redirect URLs:
+2. Keep `SUPABASE_SECRET_KEY` server-side (never expose it in `frontend/.env`).
+3. Enable email/password authentication in Supabase Auth (see `supabase/config.toml` for local CLI defaults, including `enable_confirmations = false`).
+4. Configure redirect URLs:
 
    ```text
    http://localhost:5173/auth/confirm
    http://localhost:5173/auth/reset
    ```
 
-6. Apply [`supabase/migrations/20261217000100_assessment_reports.sql`](supabase/migrations/20261217000100_assessment_reports.sql).
+5. Apply [`supabase/migrations/20261217000100_assessment_reports.sql`](supabase/migrations/20261217000100_assessment_reports.sql).
 
 For local Supabase:
 

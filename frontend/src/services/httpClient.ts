@@ -3,7 +3,12 @@ import axios from 'axios';
 import { env } from '@/lib/env';
 
 export const httpClient = axios.create({
-  ...(env.VITE_API_BASE_URL ? { baseURL: env.VITE_API_BASE_URL } : {}),
+  ...(env.VITE_API_BASE_URL
+    ? {
+        baseURL:
+          env.VITE_API_BASE_URL === 'same-origin' ? window.location.origin : env.VITE_API_BASE_URL,
+      }
+    : {}),
   timeout: 30_000,
 });
 

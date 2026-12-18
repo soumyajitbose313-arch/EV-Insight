@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { UnexpectedResponseError } from '@/services/apiError';
 import type { ApiWarning, ResponseMeta } from '@/types/responses';
 
-/** Field readers for placeholder response types: a missing or mistyped field becomes absent. */
+/** Omit missing or invalid display values. */
 export const optionalNumber = z.number().optional().catch(undefined);
 export const optionalText = z.string().optional().catch(undefined);
 

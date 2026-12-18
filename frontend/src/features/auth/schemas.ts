@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { AuthVariant } from '@/features/auth/authAdapter';
+import type { AuthVariant } from '@/features/auth/accountApi';
 
 export type AuthMode = 'sign-in' | 'sign-up';
 
@@ -33,14 +33,17 @@ export function buildAuthSchema(variant: AuthVariant, mode: AuthMode) {
 
   return z
     .object({
-      name: required('Enter your name.'),
+      name: signUp ? required('Enter your name.').pipe(z.string().max(100)) : ignored,
       email: required('Enter your email address.').pipe(
         z.email('Enter an email address in the form name@example.com.'),
       ),
       password: signUp
         ? z.string().min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters.`)
         : z.string().min(1, 'Enter your password.'),
-      city: variant === 'seller' ? required('Enter your city.') : ignored,
+      city:
+        signUp && variant === 'seller'
+          ? required('Enter your city.').pipe(z.string().max(100))
+          : ignored,
       confirmPassword: signUp ? z.string().min(1, 'Enter your password again.') : ignored,
       consent: signUp ? z.literal(true, 'Tick the box to confirm you have read this.') : ignored,
     })

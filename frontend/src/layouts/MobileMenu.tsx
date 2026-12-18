@@ -22,7 +22,7 @@ export function MobileMenu() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const { settings, resolvedMode, setMode, setAccent } = useTheme();
-  const { preview } = useAuth();
+  const { account } = useAuth();
   const logout = useLogout();
 
   return (
@@ -47,7 +47,7 @@ export function MobileMenu() {
               </motion.li>
             ))}
             <motion.li variants={item} className="flex flex-wrap items-center gap-4 pt-4">
-              {preview ? (
+              {account ? (
                 <>
                   <ButtonLink to="/dashboard" onClick={close}>
                     Dashboard
