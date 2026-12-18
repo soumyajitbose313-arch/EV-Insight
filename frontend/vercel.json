@@ -8,8 +8,12 @@
       "destination": "https://ev-insight-api.onrender.com/api/$1"
     },
     {
-      "source": "/health(.*)",
-      "destination": "https://ev-insight-api.onrender.com/health$1"
+      "source": "/health",
+      "destination": "https://ev-insight-api.onrender.com/health"
+    },
+    {
+      "source": "/health/(.*)",
+      "destination": "https://ev-insight-api.onrender.com/health/$1"
     },
     {
       "source": "/(.*)",
