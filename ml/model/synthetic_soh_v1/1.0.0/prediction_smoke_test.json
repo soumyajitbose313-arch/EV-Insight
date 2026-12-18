@@ -1,0 +1,45 @@
+{
+  "inputs": [
+    {
+      "cycle_count": 407.0,
+      "pack_capacity_kwh": 73.1,
+      "avg_charging_power_kw": 81.7,
+      "fast_charge_ratio": 0.641,
+      "avg_depth_of_discharge_pct": 71.3,
+      "avg_ambient_temp_c": 12.3,
+      "voltage_avg_v": 375.4,
+      "current_avg_a": 156.8
+    },
+    {
+      "cycle_count": 966.0,
+      "pack_capacity_kwh": 72.1,
+      "avg_charging_power_kw": 58.7,
+      "fast_charge_ratio": 0.39,
+      "avg_depth_of_discharge_pct": 35.7,
+      "avg_ambient_temp_c": 35.3,
+      "voltage_avg_v": 371.5,
+      "current_avg_a": 147.5
+    },
+    {
+      "cycle_count": 860.0,
+      "pack_capacity_kwh": 99.4,
+      "avg_charging_power_kw": 21.5,
+      "fast_charge_ratio": 0.161,
+      "avg_depth_of_discharge_pct": 47.9,
+      "avg_ambient_temp_c": 11.6,
+      "voltage_avg_v": 367.7,
+      "current_avg_a": 144.7
+    }
+  ],
+  "expected_predictions": [
+    94.7665023803711,
+    90.55052947998047,
+    88.09848022460938
+  ],
+  "observation_ids": [
+    "OBS_000200",
+    "OBS_038088",
+    "OBS_002434"
+  ],
+  "atol": 1e-05
+}

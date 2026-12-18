@@ -1,0 +1,88 @@
+{
+  "model_name": "xgboost_soh_regressor",
+  "model_version": "1.0.0",
+  "framework": "xgboost",
+  "artifact_format": "xgboost_json",
+  "model_file": "soh_model.json",
+  "artifact_sha256": "061a6c24eaf89ec5d19492b8ecbf10d78fc33ae1d38c06d5affd0783e1aa2e00",
+  "target": "state_of_health_pct",
+  "target_unit": "percent",
+  "prediction_scope": "synthetic_pack_soh_experiment",
+  "prediction_field": "predicted_soh_percent",
+  "limitation": "Experimental synthetic pack SOH. Performance does not establish real EV battery health.",
+  "feature_names": [
+    "cycle_count",
+    "pack_capacity_kwh",
+    "avg_charging_power_kw",
+    "fast_charge_ratio",
+    "avg_depth_of_discharge_pct",
+    "avg_ambient_temp_c",
+    "voltage_avg_v",
+    "current_avg_a"
+  ],
+  "feature_units": {
+    "cycle_count": "count",
+    "pack_capacity_kwh": "kWh",
+    "avg_charging_power_kw": "kW",
+    "fast_charge_ratio": "fraction_0_to_1",
+    "avg_depth_of_discharge_pct": "percent",
+    "avg_ambient_temp_c": "degC",
+    "voltage_avg_v": "V",
+    "current_avg_a": "A"
+  },
+  "preprocessing": {
+    "name": "complete_case_numeric_v1",
+    "fit_required": false,
+    "missing_value_policy": "Reject missing, nonnumeric and nonfinite inputs",
+    "transformation": "Keep original units and finite values after domain checks. No scaling, imputation or clipping.",
+    "domain_checks": {
+      "cycle_count": "nonnegative integer",
+      "pack_capacity_kwh": "> 0",
+      "avg_charging_power_kw": ">= 0",
+      "fast_charge_ratio": "[0, 1]",
+      "avg_depth_of_discharge_pct": "[0, 100]",
+      "voltage_avg_v": "> 0",
+      "avg_ambient_temp_c": "finite",
+      "current_avg_a": "finite, preserve sign"
+    }
+  },
+  "source_filter": "source_dataset == synthetic_pack",
+  "dataset_sha256": "6f8da4f2728bf9cf0f171f626fa29023bc9e1ec5e190e1cca6b015c59f6189c2",
+  "dataset_manifest_sha256": "db5011bffe42d99e920c8cd53342a7e6d15f49c5bbfa1ed43cbf178c20efa0c6",
+  "split_manifest_sha256": "6da9e8160d4b3a1c1e8a4009078a2fecbe2e566a6c226906ae3d8e3400f715ad",
+  "split_group": "battery_id",
+  "seed": 42,
+  "parameters": {
+    "objective": "reg:squarederror",
+    "tree_method": "hist",
+    "random_state": 42,
+    "n_jobs": 2,
+    "learning_rate": 0.03,
+    "max_depth": 4,
+    "n_estimators": 360
+  },
+  "held_out_metrics": {
+    "mae_pp": 1.9761054515838623,
+    "rmse_pp": 2.940199136734009,
+    "r2": 0.8252780437469482,
+    "out_of_range": 1
+  },
+  "held_out_rows": 4880,
+  "held_out_batteries": 390,
+  "dependencies": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pandas": "3.0.1",
+    "scikit_learn": "1.10.0",
+    "xgboost": "3.4.1"
+  },
+  "code": {
+    "git_head": null,
+    "working_tree_has_changes": null,
+    "notebook_code_sha256": "7b9785f1ab0c6d9a871d723aafb17e04214cdbdd82d5811133e54af835dad41e"
+  },
+  "fresh_process_reload": {
+    "rows_checked": 3,
+    "max_absolute_error_pp": 0.0
+  }
+}

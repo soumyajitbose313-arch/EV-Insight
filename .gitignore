@@ -32,6 +32,9 @@ data/processed/*
 # Generated model artifacts and reports
 backend/model/*
 ml/model/*
+!ml/model/synthetic_soh_v1/
+!ml/model/synthetic_soh_v1/1.0.0/
+!ml/model/synthetic_soh_v1/1.0.0/**
 ml/reports/*
 
 # Local tools
