@@ -5,11 +5,11 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://<your-render-url>/api/$1"
+      "destination": "https://ev-insight-api.onrender.com/api/$1"
     },
     {
       "source": "/health(.*)",
-      "destination": "https://<your-render-url>/health$1"
+      "destination": "https://ev-insight-api.onrender.com/health$1"
     },
     {
       "source": "/(.*)",
