@@ -58,6 +58,23 @@ it('previews the input then opens the dashboard with each returned prediction', 
         { headers },
       ),
     ),
+    http.post(`${API}/api/v1/ml/cycle-decay`, () =>
+      HttpResponse.json(
+        {
+          success: true,
+          data: {
+            model_name: info.model_name,
+            model_version: info.model_version,
+            points: [
+              { cycle_count: 0, predicted_soh_percent: 94.5, warnings: [] },
+              { cycle_count: 333, predicted_soh_percent: 93.87, warnings: [] },
+              { cycle_count: 500, predicted_soh_percent: 92.4, warnings: [] },
+            ],
+          },
+        },
+        { headers },
+      ),
+    ),
   );
   const router = renderApp('/advanced-analysis');
   const form = await screen.findByRole('form', { name: 'CSV batch prediction' }, { timeout: 4000 });
@@ -90,7 +107,7 @@ it('previews the input then opens the dashboard with each returned prediction', 
   expect(
     within(table).queryByRole('button', { name: 'Select CSV line 3' }),
   ).not.toBeInTheDocument();
-});
+}, 10000);
 
 it('shows one value instead of a repeated range for a single-row upload', async () => {
   const user = userEvent.setup();
@@ -125,6 +142,23 @@ it('shows one value instead of a repeated range for a single-row upload', async 
         { headers },
       ),
     ),
+    http.post(`${API}/api/v1/ml/cycle-decay`, () =>
+      HttpResponse.json(
+        {
+          success: true,
+          data: {
+            model_name: info.model_name,
+            model_version: info.model_version,
+            points: [
+              { cycle_count: 0, predicted_soh_percent: 94.5, warnings: [] },
+              { cycle_count: 333, predicted_soh_percent: 93.87, warnings: [] },
+              { cycle_count: 500, predicted_soh_percent: 92.4, warnings: [] },
+            ],
+          },
+        },
+        { headers },
+      ),
+    ),
   );
 
   renderApp('/advanced-analysis');
@@ -138,13 +172,17 @@ it('shows one value instead of a repeated range for a single-row upload', async 
 
   await screen.findByText('Prediction workspace', {}, { timeout: 4000 });
   const rangeLabel = (await screen.findAllByText('Range')).find((element) => element.tagName === 'P');
-  expect(rangeLabel).toBeDefined();
+  if (!rangeLabel) throw new Error('Range metric was not rendered.');
   const rangeCard = rangeLabel.parentElement;
   expect(rangeCard).not.toBeNull();
   expect(within(rangeCard!).getByText('93.87%')).toBeVisible();
   expect(screen.queryByText('93.87–93.87%')).not.toBeInTheDocument();
   expect(screen.getByRole('region', { name: '3D battery view' })).toHaveTextContent('93.87%');
-});
+  expect(screen.getByRole('button', { name: 'Download PDF' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Battery decay' }));
+  expect(await screen.findByRole('img', { name: 'Battery decay prediction by cycle count' })).toBeVisible();
+  expect(screen.getByText(/Hover or focus a point/)).toBeVisible();
+}, 10000);
 
 it('maps a backend value error to the uploaded physical line', async () => {
   const user = userEvent.setup();

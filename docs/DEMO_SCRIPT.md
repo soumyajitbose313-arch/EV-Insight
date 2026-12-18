@@ -55,6 +55,14 @@ Explain that this is only one real-EV observation, not the combined training dat
 
 Important: the result is an experimental synthetic-model prediction, not a validated real-battery diagnosis.
 
+## Battery decay and PDF
+
+Open the **Battery decay** tab to show the model-generated SOH projection. It reruns the loaded XGBoost model across cycle counts while holding the other seven uploaded inputs fixed. Move over the interactive points to show the cycle and predicted SOH. The uploaded cycle count is marked separately.
+
+Explain that this is a model scenario, not a real aging measurement or warranty forecast.
+
+Click **Download PDF** to demonstrate the Advanced-only report export. The PDF contains the source filename, model details, batch metrics, prediction table, selected row inputs, warnings, limitations, and the synthetic-model disclaimer.
+
 ## Accounts and Saved Reports
 
 Briefly show that signed-in users can save reports, reopen their history, and delete their own reports. Explain that report ownership is protected through Supabase Auth and Postgres row-level security.

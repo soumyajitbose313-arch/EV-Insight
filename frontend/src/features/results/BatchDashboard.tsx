@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { PackExplorerSlot } from '@/components/results/PackExplorerSlot';
@@ -13,9 +13,11 @@ import {
   type BatchRow,
 } from '@/features/results/BatchCharts';
 import { formatValue, warningText } from '@/features/results/format';
-import { requestModelInformation } from '@/services/advancedAnalysisApi';
+import { requestCycleDecay, requestModelInformation } from '@/services/advancedAnalysisApi';
+import { downloadAdvancedReport } from '@/services/advancedReportPdf';
+import { Button } from '@/components/ui/Button';
 
-type Tab = 'overview' | 'comparison' | 'evidence' | 'records';
+type Tab = 'overview' | 'comparison' | 'decay' | 'evidence' | 'records';
 
 function nameOf(row: BatchRow) {
   return row.batteryLabel || `Observation ${row.line}`;
@@ -92,6 +94,129 @@ function EvidenceCell({
   );
 }
 
+function BatteryDecayChart({ run, row }: { run: CsvRun; row: BatchRow }) {
+  const [points, setPoints] = useState<{ cycle_count: number; predicted_soh_percent: number }[]>([]);
+  const [hovered, setHovered] = useState<{ cycle_count: number; predicted_soh_percent: number } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const uploadedCycle = Math.max(0, Math.round(row.features.cycle_count));
+    const endCycle = Math.min(5000, Math.max(500, uploadedCycle + 167));
+    setLoading(true);
+    setError('');
+    void requestCycleDecay(
+      row.features,
+      endCycle,
+      uploadedCycle,
+      run.prediction,
+      controller.signal,
+    )
+      .then((response) => {
+        if (!controller.signal.aborted) setPoints(response.data.points);
+      })
+      .catch((issue: unknown) => {
+        if (!controller.signal.aborted) setError(issue instanceof Error ? issue.message : 'Decay prediction could not be generated.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [row, run.prediction]);
+
+  if (loading) return <p role="status" className="text-sm text-muted">Generating model-predicted decay curve…</p>;
+  if (error) return <p role="alert" className="text-sm">{error}</p>;
+  if (!points.length) return <p className="text-sm text-muted">No decay predictions are available.</p>;
+
+  const width = 720;
+  const height = 300;
+  const left = 58;
+  const right = 24;
+  const top = 18;
+  const bottom = 44;
+  const xValues = points.map(({ cycle_count }) => cycle_count);
+  const yValues = points.map(({ predicted_soh_percent }) => predicted_soh_percent);
+  const xMin = Math.min(...xValues);
+  const xMax = Math.max(...xValues);
+  const yMin = Math.min(...yValues, 0) < 0 ? Math.min(...yValues, 0) - 2 : 0;
+  const yMax = Math.max(...yValues, 100) > 100 ? Math.max(...yValues, 100) + 2 : 100;
+  const x = (value: number) =>
+    left + ((value - xMin) / (xMax - xMin || 1)) * (width - left - right);
+  const y = (value: number) =>
+    height - bottom - ((value - yMin) / (yMax - yMin || 1)) * (height - top - bottom);
+  const yTicks = [
+    yMin,
+    yMin + (yMax - yMin) / 4,
+    yMin + (yMax - yMin) / 2,
+    yMin + (yMax - yMin) * 0.75,
+    yMax,
+  ];
+  const path = points
+    .map((point, index) => `${index ? 'L' : 'M'} ${x(point.cycle_count)} ${y(point.predicted_soh_percent)}`)
+    .join(' ');
+  const areaPath = `${path} L ${x(points[points.length - 1]!.cycle_count)} ${height - bottom} L ${x(points[0]!.cycle_count)} ${height - bottom} Z`;
+  const uploaded = points.find(({ cycle_count }) => cycle_count === row.features.cycle_count);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm leading-6 text-muted">
+        Model-generated projected SOH while cycle count changes and the other seven uploaded inputs stay fixed.
+        This is a scenario, not a real battery aging measurement or a warranty forecast.
+      </p>
+      <div className="overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="h-auto min-w-[620px] w-full"
+          role="img"
+          aria-label="Battery decay prediction by cycle count"
+        >
+          {yTicks.map((tick) => (
+            <g key={tick}>
+              <line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} stroke="var(--border)" />
+              <text x={left - 10} y={y(tick) + 4} textAnchor="end" className="fill-muted text-xs">
+                {rounded(tick)}%
+              </text>
+            </g>
+          ))}
+          <path d={areaPath} fill="var(--accent-soft)" opacity="0.7" />
+          <path d={path} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          {points.map((point) => (
+            <g
+              key={point.cycle_count}
+              role="button"
+              tabIndex={0}
+              aria-label={`${point.cycle_count} cycles, ${formatValue(point.predicted_soh_percent)} percent predicted SOH`}
+              onMouseEnter={() => setHovered(point)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(point)}
+              onBlur={() => setHovered(null)}
+              onClick={() => setHovered(point)}
+              className="cursor-pointer"
+            >
+              <circle
+                cx={x(point.cycle_count)}
+                cy={y(point.predicted_soh_percent)}
+                r={uploaded?.cycle_count === point.cycle_count ? 7 : 4}
+                fill={uploaded?.cycle_count === point.cycle_count ? 'var(--accent)' : 'var(--surface)'}
+                stroke="var(--accent)"
+                strokeWidth="2"
+              />
+            </g>
+          ))}
+          <text x={left} y={height - 8} className="fill-muted text-xs">{formatValue(xMin)} cycles</text>
+          <text x={width - right} y={height - 8} textAnchor="end" className="fill-muted text-xs">{formatValue(xMax)} cycles</text>
+        </svg>
+      </div>
+      <div role="status" className="min-h-11 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+        {hovered
+          ? `${formatValue(hovered.cycle_count)} cycles · ${formatValue(hovered.predicted_soh_percent)}% predicted SOH`
+          : 'Hover or focus a point to inspect the projected SOH.'}
+      </div>
+    </div>
+  );
+}
+
 export function BatchDashboard({ run }: { run: CsvRun }) {
   const [tab, setTab] = useState<Tab>('overview');
   const [selectedLine, setSelectedLine] = useState<number>();
@@ -150,6 +275,7 @@ export function BatchDashboard({ run }: { run: CsvRun }) {
           {([
             ['overview', 'Summary'],
             ['comparison', 'Compare'],
+            ['decay', 'Battery decay'],
             ['evidence', 'Evidence'],
             ['records', 'Data table'],
           ] as const).map(([id, label]) => (
@@ -208,6 +334,13 @@ export function BatchDashboard({ run }: { run: CsvRun }) {
               />
               Warnings
             </label>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void downloadAdvancedReport(run)}
+            >
+              Download PDF
+            </Button>
             <Link className="link inline-flex min-h-11 items-center" to="/advanced-analysis">
               New upload
             </Link>
@@ -343,6 +476,20 @@ export function BatchDashboard({ run }: { run: CsvRun }) {
             </div>
           ) : null}
 
+          {tab === 'decay' && chosen ? (
+            <section>
+              <div className="border-b border-border pb-3">
+                <h2 className="text-xl font-bold">Battery decay projection</h2>
+                <p className="mt-1 text-sm text-muted">
+                  Selected observation: {nameOf(chosen)} · {formatValue(chosen.features.cycle_count)} uploaded cycles
+                </p>
+              </div>
+              <div className="mt-5">
+                <BatteryDecayChart run={run} row={chosen} />
+              </div>
+            </section>
+          ) : null}
+
           {tab === 'evidence' ? (
             <section>
               <h2 className="text-xl font-bold">Evidence and interpretation</h2>
@@ -417,7 +564,7 @@ export function BatchDashboard({ run }: { run: CsvRun }) {
             </section>
           ) : null}
 
-          {tab === 'overview' || tab === 'comparison' || tab === 'evidence' || tab === 'records' ? (
+          {tab === 'overview' || tab === 'comparison' || tab === 'decay' || tab === 'evidence' || tab === 'records' ? (
             <section className="mt-8 border-t border-border pt-6">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Upload report</p>
               <p className="mt-2 max-w-4xl text-sm leading-7">

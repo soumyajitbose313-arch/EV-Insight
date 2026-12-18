@@ -1,10 +1,3 @@
-/**
- * TODO: PLACEHOLDER RESPONSE TYPES. Replace with the real backend shapes when
- * they are provided. Only the success and error envelopes come from the
- * Frontend PRD (sections 7.2, 7.3 and 8.5). The field names inside `data` are
- * provisional, so every one of them is optional.
- */
-
 export type ResponseMeta = {
   request_id?: string;
   api_version?: string;
@@ -35,26 +28,26 @@ export type ApiFailure = {
 /** Warnings may arrive as `{ code, message }` objects or as plain strings. */
 export type ApiWarning = string | { code?: string; message?: string };
 
-/** TODO: placeholder. `data` of GET /health. */
+/** `data` of GET /health. */
 export type HealthData = {
   status?: string;
 };
 
-/** TODO: placeholder. `data` of GET /health/ready. */
+/** `data` of GET /health/ready. */
 export type ReadinessData = {
   status?: string;
   quick_assessment?: string;
   ml_analysis?: string;
-  ml_reason?: string;
+  ml_reason?: string | null;
 };
 
-/** TODO: placeholder. `data` of POST /api/v1/assessments/quick. */
+/** `data` of POST /api/v1/assessments/quick. */
 export type QuickAssessmentData = {
   method?: string;
   soh_percent?: number;
-  /** TODO: placeholder. Needed for the formula line; hidden when absent. */
+  /** Needed for the formula line; hidden when absent. */
   original_capacity_kwh?: number;
-  /** TODO: placeholder. Needed for the formula line; hidden when absent. */
+  /** Needed for the formula line; hidden when absent. */
   current_measured_capacity_kwh?: number;
   state_of_charge_percent?: number;
   capacity_loss_percent?: number;
@@ -69,4 +62,37 @@ export type QuickAssessmentData = {
   limitations?: string[];
 };
 
-// The Advanced Analysis response type is in src/services/advancedAnalysisContract.ts.
+export type AdvancedPredictionData = {
+  model_name?: string;
+  model_version?: string;
+  prediction_scope?: string;
+  limitation?: string;
+  predicted_soh_percent?: number;
+  warnings?: ApiWarning[];
+};
+
+export type CsvPredictionData = {
+  model_name: string;
+  model_version: string;
+  prediction_scope: 'synthetic_pack_soh_experiment';
+  limitation: string;
+  row_count: number;
+  warnings?: ApiWarning[];
+  predictions: { row_number: number; predicted_soh_percent: number; warnings?: ApiWarning[] }[];
+};
+export type SohModelInfo = {
+  model_name: string;
+  model_version: string;
+  held_out_rows: number | null;
+  held_out_batteries: number | null;
+  held_out_metrics: { mae_pp?: number; rmse_pp?: number; r2?: number } | null;
+  scenario_bounds: Record<string, { min: number; max: number }> | null;
+};
+
+export type CycleScenarioData = {
+  points: { cycle_count: number; predicted_soh_percent: number; warnings?: ApiWarning[] }[];
+};
+
+export type CycleDecayData = {
+  points: { cycle_count: number; predicted_soh_percent: number; warnings?: ApiWarning[] }[];
+};

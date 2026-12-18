@@ -1,0 +1,40 @@
+{
+  "artifact_sha256": "061a6c24eaf89ec5d19492b8ecbf10d78fc33ae1d38c06d5affd0783e1aa2e00",
+  "split_manifest_sha256": "6da9e8160d4b3a1c1e8a4009078a2fecbe2e566a6c226906ae3d8e3400f715ad",
+  "source": "train_and_validation_synthetic_pack",
+  "source_rows": 27259,
+  "bounds": {
+    "cycle_count": {
+      "min": 1.0,
+      "max": 5073.0
+    },
+    "pack_capacity_kwh": {
+      "min": 40.0,
+      "max": 100.0
+    },
+    "avg_charging_power_kw": {
+      "min": 1.4381524125427516,
+      "max": 147.77160540249673
+    },
+    "fast_charge_ratio": {
+      "min": 0.0,
+      "max": 0.939
+    },
+    "avg_depth_of_discharge_pct": {
+      "min": 10.0,
+      "max": 100.0
+    },
+    "avg_ambient_temp_c": {
+      "min": -23.4,
+      "max": 83.7146074856938
+    },
+    "voltage_avg_v": {
+      "min": 318.8,
+      "max": 402.8
+    },
+    "current_avg_a": {
+      "min": 25.347077358910948,
+      "max": 291.8156464692873
+    }
+  }
+}

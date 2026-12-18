@@ -6,9 +6,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { FloatingField } from '@/components/forms/FloatingField';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
-import { NOT_CONNECTED_MESSAGE, type AuthVariant } from '@/features/auth/authAdapter';
+import { accountApi, type AuthVariant } from '@/features/auth/accountApi';
+import { friendlyApiError } from '@/services/apiError';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { safeNext } from '@/features/auth/previewSession';
+import { safeNext } from '@/features/auth/authNavigation';
 import {
   buildAuthSchema,
   EMPTY_VALUES,
@@ -92,14 +93,10 @@ function StrengthHint({ password }: { password: string }) {
 
 type AuthFormProps = { variant: AuthVariant; mode: AuthMode };
 
-/**
- * Interface only. Values go to the auth adapter and nowhere else; with the
- * default adapter nothing is kept. Passwords are cleared after every submit.
- */
 export function AuthForm({ variant, mode }: AuthFormProps) {
   const id = useId();
   const navigate = useNavigate();
-  const { adapter, setNotice, startPreview } = useAuth();
+  const { setAccount } = useAuth();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -134,26 +131,30 @@ export function AuthForm({ variant, mode }: AuthFormProps) {
 
   const onValid = async (values: AuthFormValues) => {
     setStatus(null);
-    const base = { variant, email: values.email.trim(), password: values.password };
-    const result = signUp
-      ? await adapter.signUp({
-          ...base,
+    const email = values.email.trim();
+    try {
+      if (signUp) {
+        const { data } = await accountApi.signUp({
+          email,
+          password: values.password,
+          variant,
           name: values.name.trim(),
           ...(variant === 'seller' ? { city: values.city.trim() } : {}),
-        })
-      : await adapter.signIn(base);
-    clearPasswords();
-
-    if (result.status === 'error') {
-      setStatus(result.message);
-      return;
+        });
+        setStatus(data.message);
+        if (data.user) {
+          setAccount(data.user);
+          await navigate(next ?? '/dashboard');
+        }
+      } else {
+        setAccount(await accountApi.signIn(email, values.password));
+        await navigate(next ?? '/dashboard');
+      }
+    } catch (error) {
+      setStatus(friendlyApiError(error));
+    } finally {
+      clearPasswords();
     }
-    if (result.status === 'not-connected') {
-      setStatus(NOT_CONNECTED_MESSAGE);
-      setNotice(NOT_CONNECTED_MESSAGE);
-    }
-    startPreview(variant);
-    navigate(next ?? '/dashboard');
   };
 
   // Passwords are cleared after every submit, valid or not.
@@ -198,16 +199,18 @@ export function AuthForm({ variant, mode }: AuthFormProps) {
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <FloatingField
-            id={fieldId('name')}
-            label={LABELS.name}
-            autoComplete="name"
-            registration={register('name')}
-            error={message('name')}
-          />
-        </div>
-        {variant === 'seller' ? (
+        {signUp ? (
+          <div className="sm:col-span-2">
+            <FloatingField
+              id={fieldId('name')}
+              label={LABELS.name}
+              autoComplete="name"
+              registration={register('name')}
+              error={message('name')}
+            />
+          </div>
+        ) : null}
+        {signUp && variant === 'seller' ? (
           <div className="sm:col-span-2">
             <FloatingField
               id={fieldId('city')}
@@ -275,8 +278,8 @@ export function AuthForm({ variant, mode }: AuthFormProps) {
               />
             </label>
             <label htmlFor={fieldId('consent')} className="text-sm">
-              I understand that EV Insight gives estimates only, that accounts are not connected
-              yet, and that nothing I enter here is saved.
+              I understand that EV Insight gives estimates and that saved reports belong to my
+              account.
             </label>
           </div>
           {message('consent') ? (
@@ -302,13 +305,20 @@ export function AuthForm({ variant, mode }: AuthFormProps) {
       </div>
 
       {signUp ? null : (
-        <p className="text-xs text-muted">
-          Preview sign-in: no account is created and nothing is saved.
+        <p className="flex flex-wrap gap-4 text-sm">
+          <Link className="link" to="/auth/recover">
+            Forgot password?
+          </Link>
         </p>
       )}
 
       <p role="status" className="text-sm empty:hidden">
-        {status}
+        {status ??
+          (params.has('confirmed')
+            ? 'Email confirmed. Sign in to continue.'
+            : params.has('reset')
+              ? 'Password updated. Sign in with your new password.'
+              : null)}
       </p>
 
       <p className="text-sm text-muted">
